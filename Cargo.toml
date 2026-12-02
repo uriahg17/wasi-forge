@@ -1,0 +1,66 @@
+[package]
+name = "gol"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "MIT"
+description = "Runtime-neutral pure-Rust full-stack WebAssembly web framework"
+
+[features]
+default = ["serve", "native-sqlite"]
+serve = ["dep:tokio", "dep:hyper", "dep:hyper-util", "dep:http-body-util"]
+native-sqlite = ["dep:rusqlite"]
+workers = ["dep:worker", "dep:worker-sys", "dep:js-sys", "dep:wasm-bindgen", "dep:wasm-bindgen-futures"]
+wasip2 = []
+
+[dependencies]
+async-trait = "0.1"
+bcrypt = "0.17"
+bytes = "1.11"
+cookie = { version = "0.18", features = ["percent-encode"] }
+futures = "0.3"
+getrandom = "0.3"
+hex = "0.4"
+http = "1.4"
+mime_guess = "2"
+routefinder = "0.5.4"
+sea-query = { version = "0.32", default-features = false, features = ["backend-sqlite", "backend-postgres", "backend-mysql"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_urlencoded = "0.7"
+sha2 = "0.10"
+subtle = "2"
+thiserror = "2"
+tracing = "0.1"
+url = "2"
+zeroize = { version = "1.8", features = ["alloc"] }
+
+# Native-only optional dependencies
+rusqlite = { version = "0.37", features = ["bundled"], optional = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync"], optional = true }
+hyper = { version = "1", features = ["server", "http1"], optional = true }
+hyper-util = { version = "0.1", features = ["tokio", "server-auto"], optional = true }
+http-body-util = { version = "0.1", optional = true }
+
+# Cloudflare Workers optional dependencies
+worker = { version = "0.9", default-features = false, features = ["http", "d1", "queue"], optional = true }
+worker-sys = { version = "0.9", optional = true }
+js-sys = { version = "0.3", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }
+getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+getrandom04 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
