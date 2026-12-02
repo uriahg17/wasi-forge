@@ -12,11 +12,11 @@ Cloudflare Workers executes `wasm32-unknown-unknown` modules via `wasm-bindgen` 
    - Native host (`x86_64-unknown-linux-gnu` / `aarch64`) — `cargo test`, `TestApp`, and local dev server.
 2. **Entropy (`getrandom`) configuration:** Provide `.cargo/config.toml` setting `rustflags = ['--cfg', 'getrandom_backend="wasm_js"']` for `wasm32-unknown-unknown` and enable `wasm_js`/`js` features under target-gated dependencies.
 3. **Lint & safety bar (inherited from `leptos_wasi`):**
-   - `unsafe_code = "forbid"` in `raz` core (any `wasm-bindgen` FFI isolated to the `workers` adapter).
+   - `unsafe_code = "forbid"` in `gol` core (any `wasm-bindgen` FFI isolated to the `workers` adapter).
    - `clippy::unwrap_used = "deny"`, `clippy::expect_used = "deny"`, `clippy::panic = "deny"` in non-test code.
    - `missing_docs = "deny"` on public APIs.
 4. **Release profile (`wasm-release`):** `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`.
 
 ## Consequences
-- Every new dependency must compile for both `wasm32-unknown-unknown` and `wasm32-wasip2` before entering `raz` core (verified by Track D).
-- Binary size stays bounded (~5–7 MiB projected for first-slice `mailwasi` vs 64 MiB Cloudflare limit).
+- Every new dependency must compile for both `wasm32-unknown-unknown` and `wasm32-wasip2` before entering `gol` core (verified by Track D).
+- Binary size stays bounded (~5–7 MiB projected for first-slice `mail-gol` vs 64 MiB Cloudflare limit).

@@ -6,7 +6,7 @@
 Mailflare runs on Cloudflare D1 (SQLite) in Workers, local SQLite in Node dev, and PostgreSQL/MySQL via `DATABASE_URL`. `sqlx` cannot compile to `wasm32-unknown-unknown` or `wasm32-wasip2`, and `worker::D1Database` is Workers-only.
 
 ## Decision
-1. **Single `raz::db::Database` trait:**
+1. **Single `gol::db::Database` trait:**
    - Core types: `SqlDialect` (`Sqlite`, `Postgres`, `Mysql`), `SqlValue` (`Null`, `Integer`, `Real`, `Text`, `Blob`), `Row`, `FromRow`, and async methods `query`, `query_one`, `execute`, `batch`.
    - Optional `sea-query` (`0.32`, verified on both Wasm targets, ~149 KiB raw / ~49 KiB gz) for dynamic parameterized SQL across all three dialects (`?` vs `$1`).
 2. **Drivers:**
@@ -18,5 +18,5 @@ Mailflare runs on Cloudflare D1 (SQLite) in Workers, local SQLite in Node dev, a
    - Temporary Milestone A–C limitation (SQLite/D1 only) is explicitly documented; schema types avoid SQLite-only quirks that cannot map cleanly to PG/MySQL.
 
 ## Consequences
-- Application repositories write SQL/queries once against `raz::db::Database` and test instantaneously against in-memory `rusqlite` in `cargo test`.
+- Application repositories write SQL/queries once against `gol::db::Database` and test instantaneously against in-memory `rusqlite` in `cargo test`.
 - Adding PostgreSQL and MySQL in Milestone H is strictly additive.

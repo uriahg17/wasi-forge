@@ -6,7 +6,7 @@
 Mailflare's security-critical logic (auth/sessions, mailbox permission scoping, MIME parsing, HTML sanitization, threading, routing rules) must be verified rigorously without waiting on slow `wrangler` loops for every change.
 
 ## Decision
-1. **Fast native `raz::testing::TestApp`:**
+1. **Fast native `gol::testing::TestApp`:**
    - Drives `HandlerCore` directly in-process on native `cargo test` with in-memory `rusqlite`, `MemoryObjectStore`, `MemoryMailTransport`, and `MemoryQueue`.
    - Supports full HTTP request/response assertions (`get`, `post_json`, cookie jar, headers, status) in milliseconds.
 2. **Mandatory CI / pre-commit verification gates:**
