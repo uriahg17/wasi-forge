@@ -32,7 +32,7 @@
 | 17 | Internationalisation (34 languages, RTL) | Later (English first; i18n architecture planned early) | Low-Med | Low | Low (non-en loaded as static assets) |
 | 18 | Multi-database behaviour & object-storage backends | Partial (D1/SQLite + R2/local in first slice; PG/MySQL/B2/S3 later) | High | High | High |
 | 19 | Node/Docker runtime & SMTP server | Native server adapter in `raz` from Phase 2; SMTP listener later | High | High (SPF/DKIM/DMARC) | Medium |
-| 20 | Licensing, branding, self-update | **Flagged — do not port or bypass without explicit decision** | Low | Medium (legal/entitlement) | Low |
+| 20 | Licensing, branding, self-update | **Dropped (licensing/self-update); branding/multi-account/sharing/forwarding unlocked by default** | Low | Low | Low |
 | 21 | Deployment & operations | Yes (local `wrangler dev` + templates in Milestone A) | Medium | Medium | Low |
 
 ---
@@ -298,10 +298,10 @@
     3. `canShareMailboxes` (active Team only)
     4. `canForwardEmail` (active Pro or Team)
   - Self-update dispatches `deploy-update.yml` via GitHub API (`GITHUB_UPDATE_TOKEN`) to merge upstream and trigger Cloudflare Git deployment.
-- **Status:** **Flagged per project rules. Do NOT port Paymug licensing, do NOT route around entitlement checks, and do NOT port GitHub self-update without explicit user direction.** `mailwasi` needs a decision on how multi-account, forwarding, shared mailboxes, and branding should be governed.
-- **Tables touched:** `license_settings`, `app_settings`.
+- **Status:** **User-decided (2026-12-02):** `mailwasi` will **not** port Paymug licensing or paid-tier entitlement gates. Branding customization, multi-account management, shared mailboxes, and email forwarding will be standard built-in features gated only by normal admin/role permissions (retaining AGPL-3.0 licence and Mailflare attribution). GitHub Actions self-update remains excluded from the first slice.
+- **Tables touched:** `license_settings` (dropped in `mailwasi`), `app_settings`.
 - **Existing tests:** None dedicated in `tests/*.test.mjs`.
-- **First slice:** Excluded pending decision.
+- **First slice:** Excluded (branding & multi-account come in later admin milestones without license gates).
 
 ### 21. Deployment and Operations
 
