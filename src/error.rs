@@ -69,8 +69,11 @@ pub enum GolError {
     Validation(ValidationErrors),
 
     /// Caller exceeded a rate limit (`429`).
-    #[error("too many requests")]
-    TooManyRequests,
+    #[error("too many requests (retry after {retry_after_secs}s)")]
+    TooManyRequests {
+        /// Suggested seconds to wait before retrying.
+        retry_after_secs: u64,
+    },
 
     /// Internal database, storage, or runtime error (`500`, redacted in public responses).
     #[error("internal error: {0}")]
@@ -89,7 +92,7 @@ impl GolError {
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::PayloadTooLarge { .. } => StatusCode::PAYLOAD_TOO_LARGE,
             Self::Validation(_) => StatusCode::UNPROCESSABLE_ENTITY,
-            Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
+            Self::TooManyRequests { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -105,7 +108,7 @@ impl GolError {
             Self::Conflict(_) => "conflict",
             Self::PayloadTooLarge { .. } => "payload_too_large",
             Self::Validation(_) => "validation_error",
-            Self::TooManyRequests => "too_many_requests",
+            Self::TooManyRequests { .. } => "too_many_requests",
             Self::Internal(_) => "internal_error",
         }
     }

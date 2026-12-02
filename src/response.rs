@@ -52,11 +52,17 @@ impl IntoResponse for GolError {
         if let Self::Internal(ref detail) = self {
             tracing::error!(error = %detail, "internal error returned to client");
         }
-        build_response(
+        let mut resp = build_response(
             self.status_code(),
             Some("application/json; charset=utf-8"),
             Bytes::from(self.to_json_body()),
-        )
+        );
+        if let Self::TooManyRequests { retry_after_secs } = self
+            && let Ok(val) = HeaderValue::from_str(&retry_after_secs.to_string())
+        {
+            resp.headers_mut().insert(header::RETRY_AFTER, val);
+        }
+        resp
     }
 }
 
