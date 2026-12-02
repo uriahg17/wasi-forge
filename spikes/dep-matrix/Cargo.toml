@@ -1,0 +1,43 @@
+[package]
+name = "dep-matrix-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+# Core / HTTP / Serialization
+http = "1.4"
+bytes = "1.11"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+url = "2"
+email_address = { version = "0.2.9", default-features = false }
+cookie = { version = "0.18", features = ["percent-encode"] }
+routefinder = "0.5.4"
+mime_guess = "2"
+# Crypto / Auth
+bcrypt = "0.17"
+sha2 = "0.10"
+hmac = "0.12"
+aes-gcm = "0.10"
+subtle = "2"
+zeroize = { version = "1.8", features = ["alloc"] }
+base64 = "0.22"
+hex = "0.4"
+totp-rs = { version = "5", default-features = false }
+# Mail / MIME / HTML
+mail-parser = { version = "0.11", default-features = false }
+mail-builder = { version = "0.4", default-features = false }
+ammonia = "4"
+# SQL builder
+sea-query = { version = "0.32", default-features = false, features = ["backend-sqlite", "backend-postgres", "backend-mysql"] }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+getrandom03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
+getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+worker = { version = "0.9", default-features = false, features = ["http", "d1", "queue"] }
