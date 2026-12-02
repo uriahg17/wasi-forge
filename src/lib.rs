@@ -8,6 +8,7 @@ pub mod authz;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod mail;
 pub mod middleware;
 pub mod pagination;
 pub mod request;
@@ -16,6 +17,7 @@ pub mod router;
 pub mod runtime;
 pub mod storage;
 pub mod testing;
+pub mod validation;
 
 pub use error::{GolError, Result, ValidationErrors};
 pub use pagination::{Page, PageRequest};

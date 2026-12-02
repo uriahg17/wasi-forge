@@ -158,6 +158,50 @@ impl Router {
         self.route(Method::POST, pattern, handler)
     }
 
+    /// Registers a `PUT` route.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn put<F, Fut, R>(self, pattern: &str, handler: F) -> crate::error::Result<Self>
+    where
+        F: Fn(Request) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = R> + Send + 'static,
+        R: IntoResponse + 'static,
+    {
+        self.route(Method::PUT, pattern, handler)
+    }
+
+    /// Registers a `PUT` route.
+    #[cfg(target_arch = "wasm32")]
+    pub fn put<F, Fut, R>(self, pattern: &str, handler: F) -> crate::error::Result<Self>
+    where
+        F: Fn(Request) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = R> + 'static,
+        R: IntoResponse + 'static,
+    {
+        self.route(Method::PUT, pattern, handler)
+    }
+
+    /// Registers a `DELETE` route.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn delete<F, Fut, R>(self, pattern: &str, handler: F) -> crate::error::Result<Self>
+    where
+        F: Fn(Request) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = R> + Send + 'static,
+        R: IntoResponse + 'static,
+    {
+        self.route(Method::DELETE, pattern, handler)
+    }
+
+    /// Registers a `DELETE` route.
+    #[cfg(target_arch = "wasm32")]
+    pub fn delete<F, Fut, R>(self, pattern: &str, handler: F) -> crate::error::Result<Self>
+    where
+        F: Fn(Request) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = R> + 'static,
+        R: IntoResponse + 'static,
+    {
+        self.route(Method::DELETE, pattern, handler)
+    }
+
     /// Dispatches a [`Request`] through the body-size check, middleware pipeline, and matched handler.
     pub fn handle<'a>(&'a self, mut req: Request) -> BoxFuture<'a, Response> {
         Box::pin(async move {

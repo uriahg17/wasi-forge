@@ -44,6 +44,26 @@ impl TestApp {
             .await
     }
 
+    /// Sends a `PUT` request with a JSON body.
+    pub async fn put_json<T: Serialize>(
+        &self,
+        uri: &str,
+        body: &T,
+        headers: &[(&str, &str)],
+    ) -> Response {
+        let bytes = serde_json::to_vec(body).unwrap_or_default();
+        let mut all_headers = vec![("content-type", "application/json")];
+        all_headers.extend_from_slice(headers);
+        self.request(Method::PUT, uri, &all_headers, Bytes::from(bytes))
+            .await
+    }
+
+    /// Sends a `DELETE` request with optional headers.
+    pub async fn delete(&self, uri: &str, headers: &[(&str, &str)]) -> Response {
+        self.request(Method::DELETE, uri, headers, Bytes::new())
+            .await
+    }
+
     /// Sends an HTTP request with method, URI, headers, and raw body.
     pub async fn request(
         &self,
