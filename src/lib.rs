@@ -11,6 +11,7 @@ pub mod error;
 pub mod mail;
 pub mod middleware;
 pub mod pagination;
+pub mod queue;
 pub mod request;
 pub mod response;
 pub mod router;
