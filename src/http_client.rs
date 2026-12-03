@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use bytes::Bytes;
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 
 /// Outbound HTTP request descriptor.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,7 +58,7 @@ impl MemoryHttpClient {
         let mut guard = self
             .responses
             .lock()
-            .map_err(|_| GolError::Internal("memory http responses lock poisoned".to_owned()))?;
+            .map_err(|_| RushError::Internal("memory http responses lock poisoned".to_owned()))?;
         guard.push_back(resp);
         Ok(())
     }
@@ -68,7 +68,7 @@ impl MemoryHttpClient {
         let guard = self
             .recorded
             .lock()
-            .map_err(|_| GolError::Internal("memory http recorded lock poisoned".to_owned()))?;
+            .map_err(|_| RushError::Internal("memory http recorded lock poisoned".to_owned()))?;
         Ok(guard.clone())
     }
 }
@@ -78,15 +78,14 @@ impl MemoryHttpClient {
 impl HttpClient for MemoryHttpClient {
     async fn send(&self, req: HttpRequest) -> Result<HttpResponse> {
         {
-            let mut rec = self
-                .recorded
-                .lock()
-                .map_err(|_| GolError::Internal("memory http recorded lock poisoned".to_owned()))?;
+            let mut rec = self.recorded.lock().map_err(|_| {
+                RushError::Internal("memory http recorded lock poisoned".to_owned())
+            })?;
             rec.push(req);
         }
         let next = {
             let mut guard = self.responses.lock().map_err(|_| {
-                GolError::Internal("memory http responses lock poisoned".to_owned())
+                RushError::Internal("memory http responses lock poisoned".to_owned())
             })?;
             guard.pop_front()
         };
@@ -115,7 +114,7 @@ impl HttpClient for WorkersHttpClient {
             "PATCH" => worker::Method::Patch,
             "HEAD" => worker::Method::Head,
             other => {
-                return Err(GolError::BadRequest(format!(
+                return Err(RushError::BadRequest(format!(
                     "unsupported http method `{other}`"
                 )));
             }
@@ -125,7 +124,7 @@ impl HttpClient for WorkersHttpClient {
         for (k, v) in &req.headers {
             headers
                 .set(k, v)
-                .map_err(|e| GolError::Internal(format!("set fetch header failed: {e}")))?;
+                .map_err(|e| RushError::Internal(format!("set fetch header failed: {e}")))?;
         }
 
         let mut init = worker::RequestInit::new();
@@ -136,17 +135,17 @@ impl HttpClient for WorkersHttpClient {
         }
 
         let wreq = worker::Request::new_with_init(&req.url, &init)
-            .map_err(|e| GolError::Internal(format!("build worker request failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("build worker request failed: {e}")))?;
         let mut wresp = worker::Fetch::Request(wreq)
             .send()
             .await
-            .map_err(|e| GolError::Internal(format!("worker fetch failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("worker fetch failed: {e}")))?;
 
         let status = wresp.status_code();
         let body = wresp
             .bytes()
             .await
-            .map_err(|e| GolError::Internal(format!("read worker fetch body failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("read worker fetch body failed: {e}")))?;
         let resp_headers = wresp.headers().entries().collect::<Vec<_>>();
 
         Ok(HttpResponse {

@@ -5,7 +5,7 @@ use std::ops::Range;
 use bytes::Bytes;
 use worker::{Bucket, HttpMetadata};
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 use crate::storage::{ObjectData, ObjectList, ObjectMeta, ObjectStore, validate_key};
 
 /// Wrapper around [`worker::Bucket`] implementing [`ObjectStore`].
@@ -30,7 +30,7 @@ impl ObjectStore for R2Store {
             .get(key)
             .execute()
             .await
-            .map_err(|e| GolError::Internal(format!("r2 get failed: {e}")))?
+            .map_err(|e| RushError::Internal(format!("r2 get failed: {e}")))?
         else {
             return Ok(None);
         };
@@ -43,7 +43,7 @@ impl ObjectStore for R2Store {
             Some(body) => body
                 .bytes()
                 .await
-                .map_err(|e| GolError::Internal(format!("r2 body read failed: {e}")))?,
+                .map_err(|e| RushError::Internal(format!("r2 body read failed: {e}")))?,
             None => Vec::new(),
         };
         Ok(Some(ObjectData {
@@ -74,7 +74,7 @@ impl ObjectStore for R2Store {
             .bucket
             .head(key)
             .await
-            .map_err(|e| GolError::Internal(format!("r2 head failed: {e}")))?
+            .map_err(|e| RushError::Internal(format!("r2 head failed: {e}")))?
         else {
             return Ok(None);
         };
@@ -96,7 +96,7 @@ impl ObjectStore for R2Store {
         }
         req.execute()
             .await
-            .map_err(|e| GolError::Internal(format!("r2 put failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("r2 put failed: {e}")))?;
         Ok(())
     }
 
@@ -105,7 +105,7 @@ impl ObjectStore for R2Store {
         self.bucket
             .delete(key)
             .await
-            .map_err(|e| GolError::Internal(format!("r2 delete failed: {e}")))
+            .map_err(|e| RushError::Internal(format!("r2 delete failed: {e}")))
     }
 
     async fn list(&self, prefix: &str, limit: usize) -> Result<ObjectList> {
@@ -117,7 +117,7 @@ impl ObjectStore for R2Store {
             .limit(lim)
             .execute()
             .await
-            .map_err(|e| GolError::Internal(format!("r2 list failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("r2 list failed: {e}")))?;
         let objects = res
             .objects()
             .into_iter()

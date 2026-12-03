@@ -1,6 +1,6 @@
 //! Fail-closed authorization policies.
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 
 /// Authorization decision returned by a [`Policy`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,11 +12,11 @@ pub enum Decision {
 }
 
 impl Decision {
-    /// Converts this decision into `Ok(())` or `Err(GolError::Forbidden(_))`.
+    /// Converts this decision into `Ok(())` or `Err(RushError::Forbidden(_))`.
     pub fn into_result(self) -> Result<()> {
         match self {
             Self::Allow => Ok(()),
-            Self::Deny(reason) => Err(GolError::Forbidden(reason)),
+            Self::Deny(reason) => Err(RushError::Forbidden(reason)),
         }
     }
 }
@@ -27,7 +27,7 @@ pub trait Policy<Actor, Resource, Action> {
     fn authorize(&self, actor: &Actor, resource: &Resource, action: &Action) -> Decision;
 }
 
-/// Evaluates a [`Policy`] and returns `Err(GolError::Forbidden)` when denied.
+/// Evaluates a [`Policy`] and returns `Err(RushError::Forbidden)` when denied.
 pub fn require<P, Actor, Resource, Action>(
     policy: &P,
     actor: &Actor,

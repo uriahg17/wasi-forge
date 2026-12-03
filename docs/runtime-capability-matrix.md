@@ -9,30 +9,30 @@
 
 | Crate (tested version) | `wasm32-unknown-unknown` | `wasm32-wasip2` | Native-only / Target Assumptions | Binary-Size Cost (`wasm-release`, `opt-level="z"`, LTO) | Maintenance | License | Placement |
 |---|---|---|---|---|---|---|---|
-| `http` (`1.6.0`) | **yes** | **yes** | None (pure Rust) | Negligible (shared across stack) | Active (Hyperium) | MIT / Apache-2.0 | `gol` core |
-| `bytes` (`1.12.2`) | **yes** | **yes** | None (pure Rust) | Negligible | Active (Tokio) | MIT | `gol` core |
-| `serde` (`1.0.229`) + `serde_json` (`1.0.154`) | **yes** | **yes** | None | Low–Moderate (ubiquitous) | Active | MIT / Apache-2.0 | `gol` core |
-| `thiserror` (`2.0.21`) | **yes** | **yes** | None (proc-macro only) | Negligible | Active | MIT / Apache-2.0 | `gol` core |
-| `routefinder` (`0.5.4`) | **yes** | **yes** | None | Very low | Active | MIT / Apache-2.0 | `gol` core |
-| `mime_guess` (`2.0.5`) | **yes** | **yes** | None (static table) | Low (~30–50 KiB) | Stable | MIT | `gol` core |
-| `url` (`2.5.9`) | **yes** | **yes** | Pulls `idna` + ICU data tables | Moderate (already pulled by Leptos/router) | Active (Servo) | MIT / Apache-2.0 | `gol` core |
-| `email_address` (`0.2.10`, `default-features = false`) | **yes** | **yes** | None | Very low | Stable | MIT | `gol` core (validation) |
-| `cookie` (`0.18.3`, `percent-encode`) | **yes** | **yes** | None | Very low | Active | MIT / Apache-2.0 | `gol` core |
-| `sha2` (`0.10.9`) | **yes** | **yes** | None (pure Rust) | Very low | Active (RustCrypto) | MIT / Apache-2.0 | `gol` core |
-| `hmac` (`0.12.1`) | **yes** | **yes** | None (pure Rust) | Very low | Active (RustCrypto) | MIT / Apache-2.0 | `gol` core |
-| `subtle` (`2.6.1`) | **yes** | **yes** | None (pure Rust) | Negligible | Active (dalek) | BSD-3-Clause | `gol` core |
-| `zeroize` (`1.9.2`, `alloc`) | **yes** | **yes** | None | Negligible | Active (RustCrypto) | Apache-2.0 / MIT | `gol` core |
-| `base64` (`0.22.1`) / `hex` (`0.4.3`) | **yes** | **yes** | None | Negligible | Active | MIT / Apache-2.0 | `gol` core |
-| `aes-gcm` (`0.10.3`) | **yes** | **yes** | Needs `getrandom` `wasm_js` on `wasm32-unknown-unknown` | Low | Active (RustCrypto) | Apache-2.0 / MIT | `gol` core (crypto, later) |
-| `bcrypt` (`0.17.1`) | **yes** | **yes** | Pulls `getrandom` 0.3; needs `RUSTFLAGS='--cfg getrandom_backend="wasm_js"'` on `wasm32-unknown-unknown` | **Measured:** `73,916 B` (~72 KiB) raw / `29,959 B` (~29 KiB) gz | Active | MIT | `gol` core (auth) |
-| `totp-rs` (`5.7.2`, `default-features = false`) | **yes** | **yes** | None (with default features off; no `qr`/`otpauth` bloat) | Very low | Active | MIT | `mail-gol` (MFA, later) |
-| `sea-query` (`0.32.7`, `sqlite`/`postgres`/`mysql`, `default-features = false`) | **yes** | **yes** | None (pure SQL AST -> `(String, Values)`) | **Measured:** `152,769 B` (~149 KiB) raw / `49,794 B` (~49 KiB) gz | Active (SeaQL) | MIT / Apache-2.0 | `gol` core (optional SQL builder) |
-| `mail-parser` (`0.11.9`, `default-features = false`) | **yes** | **yes** | None (pure Rust RFC 5322/MIME parser) | **Measured:** `179,320 B` (~175 KiB) raw / `58,397 B` (~57 KiB) gz | Active (Stalwart) | Apache-2.0 / MIT | `mail-gol` (Milestone C) |
-| `mail-builder` (`0.4.4`, `default-features = false`) | **yes** | **yes** | None (pure Rust MIME builder) | **Measured:** `74,679 B` (~73 KiB) raw / `27,378 B` (~27 KiB) gz | Active (Stalwart) | Apache-2.0 / MIT | `mail-gol` (Milestone B) |
-| `ammonia` (`4.2.5`) | **yes** | **yes** | None (pure Rust `html5ever`) | **Measured:** `867,386 B` (~847 KiB) raw / `285,785 B` (~279 KiB) gz | Active | MIT / Apache-2.0 | `mail-gol` (Milestone A/C) |
-| `worker` (`0.9.0`, `http`, `d1`, `queue`) | **yes** | no (Workers JS/Wasm only) | `wasm-bindgen` / Cloudflare Workers runtime | Included in `cf-counter` baseline below | Active (Cloudflare) | Apache-2.0 / MIT | `gol` `workers` adapter |
-| `leptos` (`0.8.22`) + `leptos_router` (`0.8.17`) + `server_fn` (`0.8.13`) | **yes** | **yes** (verified in `leptos_wasi` docs) | `wasm_js` for `getrandom` on `wasm32-unknown-unknown` | Included in `cf-counter` baseline below | Active | MIT | `gol` core |
-| `rusqlite` / `sqlx` | no | no | Native C FFI (`libsqlite3`) or native `tokio` TCP + `rustls` | Native only (0 B in Wasm) | Active | MIT / Apache-2.0 | `gol` native/test adapter only |
+| `http` (`1.6.0`) | **yes** | **yes** | None (pure Rust) | Negligible (shared across stack) | Active (Hyperium) | MIT / Apache-2.0 | `rush` core |
+| `bytes` (`1.12.2`) | **yes** | **yes** | None (pure Rust) | Negligible | Active (Tokio) | MIT | `rush` core |
+| `serde` (`1.0.229`) + `serde_json` (`1.0.154`) | **yes** | **yes** | None | Low–Moderate (ubiquitous) | Active | MIT / Apache-2.0 | `rush` core |
+| `thiserror` (`2.0.21`) | **yes** | **yes** | None (proc-macro only) | Negligible | Active | MIT / Apache-2.0 | `rush` core |
+| `routefinder` (`0.5.4`) | **yes** | **yes** | None | Very low | Active | MIT / Apache-2.0 | `rush` core |
+| `mime_guess` (`2.0.5`) | **yes** | **yes** | None (static table) | Low (~30–50 KiB) | Stable | MIT | `rush` core |
+| `url` (`2.5.9`) | **yes** | **yes** | Pulls `idna` + ICU data tables | Moderate (already pulled by Leptos/router) | Active (Servo) | MIT / Apache-2.0 | `rush` core |
+| `email_address` (`0.2.10`, `default-features = false`) | **yes** | **yes** | None | Very low | Stable | MIT | `rush` core (validation) |
+| `cookie` (`0.18.3`, `percent-encode`) | **yes** | **yes** | None | Very low | Active | MIT / Apache-2.0 | `rush` core |
+| `sha2` (`0.10.9`) | **yes** | **yes** | None (pure Rust) | Very low | Active (RustCrypto) | MIT / Apache-2.0 | `rush` core |
+| `hmac` (`0.12.1`) | **yes** | **yes** | None (pure Rust) | Very low | Active (RustCrypto) | MIT / Apache-2.0 | `rush` core |
+| `subtle` (`2.6.1`) | **yes** | **yes** | None (pure Rust) | Negligible | Active (dalek) | BSD-3-Clause | `rush` core |
+| `zeroize` (`1.9.2`, `alloc`) | **yes** | **yes** | None | Negligible | Active (RustCrypto) | Apache-2.0 / MIT | `rush` core |
+| `base64` (`0.22.1`) / `hex` (`0.4.3`) | **yes** | **yes** | None | Negligible | Active | MIT / Apache-2.0 | `rush` core |
+| `aes-gcm` (`0.10.3`) | **yes** | **yes** | Needs `getrandom` `wasm_js` on `wasm32-unknown-unknown` | Low | Active (RustCrypto) | Apache-2.0 / MIT | `rush` core (crypto, later) |
+| `bcrypt` (`0.17.1`) | **yes** | **yes** | Pulls `getrandom` 0.3; needs `RUSTFLAGS='--cfg getrandom_backend="wasm_js"'` on `wasm32-unknown-unknown` | **Measured:** `73,916 B` (~72 KiB) raw / `29,959 B` (~29 KiB) gz | Active | MIT | `rush` core (auth) |
+| `totp-rs` (`5.7.2`, `default-features = false`) | **yes** | **yes** | None (with default features off; no `qr`/`otpauth` bloat) | Very low | Active | MIT | `mailer` (MFA, later) |
+| `sea-query` (`0.32.7`, `sqlite`/`postgres`/`mysql`, `default-features = false`) | **yes** | **yes** | None (pure SQL AST -> `(String, Values)`) | **Measured:** `152,769 B` (~149 KiB) raw / `49,794 B` (~49 KiB) gz | Active (SeaQL) | MIT / Apache-2.0 | `rush` core (optional SQL builder) |
+| `mail-parser` (`0.11.9`, `default-features = false`) | **yes** | **yes** | None (pure Rust RFC 5322/MIME parser) | **Measured:** `179,320 B` (~175 KiB) raw / `58,397 B` (~57 KiB) gz | Active (Stalwart) | Apache-2.0 / MIT | `mailer` (Milestone C) |
+| `mail-builder` (`0.4.4`, `default-features = false`) | **yes** | **yes** | None (pure Rust MIME builder) | **Measured:** `74,679 B` (~73 KiB) raw / `27,378 B` (~27 KiB) gz | Active (Stalwart) | Apache-2.0 / MIT | `mailer` (Milestone B) |
+| `ammonia` (`4.2.5`) | **yes** | **yes** | None (pure Rust `html5ever`) | **Measured:** `867,386 B` (~847 KiB) raw / `285,785 B` (~279 KiB) gz | Active | MIT / Apache-2.0 | `mailer` (Milestone A/C) |
+| `worker` (`0.9.0`, `http`, `d1`, `queue`) | **yes** | no (Workers JS/Wasm only) | `wasm-bindgen` / Cloudflare Workers runtime | Included in `cf-counter` baseline below | Active (Cloudflare) | Apache-2.0 / MIT | `rush` `workers` adapter |
+| `leptos` (`0.8.22`) + `leptos_router` (`0.8.17`) + `server_fn` (`0.8.13`) | **yes** | **yes** (verified in `leptos_wasi` docs) | `wasm_js` for `getrandom` on `wasm32-unknown-unknown` | Included in `cf-counter` baseline below | Active | MIT | `rush` core |
+| `rusqlite` / `sqlx` | no | no | Native C FFI (`libsqlite3`) or native `tokio` TCP + `rustls` | Native only (0 B in Wasm) | Active | MIT / Apache-2.0 | `rush` native/test adapter only |
 | `aws-sdk-s3` / `aws-sdk-sesv2` / `redis` | no | no | Native `tokio` + `rustls` + `aws-smithy` | Rejected (use hand-rolled SigV4 over `HttpClient`) | Active | Apache-2.0 | **Rejected** |
 | `inventory` | no (linker sections) | no (linker sections) | Native ELF/Mach-O global constructors | Rejected (use explicit registration) | Stable | MIT / Apache-2.0 | **Rejected** |
 
@@ -42,10 +42,10 @@
 
 ## 2. Database Seam: One Query Layer Across D1, SQLite, PostgreSQL, and MySQL
 
-**Requirement:** One portable database seam in `gol` that supports D1/SQLite in the first slice without locking out PostgreSQL and MySQL later.
+**Requirement:** One portable database seam in `rush` that supports D1/SQLite in the first slice without locking out PostgreSQL and MySQL later.
 
 ### Architecture
-`gol` defines a small, runtime-neutral async trait in `gol::db`:
+`rush` defines a small, runtime-neutral async trait in `rush::db`:
 - `SqlValue` enum (`Null`, `Integer(i64)`, `Real(f64)`, `Text(String)`, `Blob(Vec<u8>)`).
 - `SqlDialect` enum (`Sqlite`, `Postgres`, `Mysql`).
 - `Row` / `FromRow` trait for typed column extraction without `sqlx` compile-time macros.
@@ -58,8 +58,8 @@
 | **Cloudflare D1** | `wasm32-unknown-unknown` (Workers) | `worker::D1Database` (`env.d1("DB")`) | **Milestone A** |
 | **Native SQLite** | `x86_64` / `aarch64` (native dev + `cargo test`) | `rusqlite` (bundled) behind `#[cfg(feature = "native-sqlite")]` | **Milestone A** |
 | **Spin SQLite** | `wasm32-wasip2` (Spin 4.2.5+) | `spin_sdk::sqlite::Connection` behind `#[cfg(feature = "spin-sqlite")]` | **Milestone A/B** (compatibility lane) |
-| **PostgreSQL** | Native (`sqlx` / `tokio-postgres`); Workers (Hyperdrive via `worker::Socket` or HTTP PG proxy) | `gol::db::postgres` adapter | **Post-first-slice** |
-| **MySQL / MariaDB** | Native (`sqlx`); Workers (Hyperdrive via `worker::Socket`) | `gol::db::mysql` adapter | **Post-first-slice** |
+| **PostgreSQL** | Native (`sqlx` / `tokio-postgres`); Workers (Hyperdrive via `worker::Socket` or HTTP PG proxy) | `rush::db::postgres` adapter | **Post-first-slice** |
+| **MySQL / MariaDB** | Native (`sqlx`); Workers (Hyperdrive via `worker::Socket`) | `rush::db::mysql` adapter | **Post-first-slice** |
 
 **Migration strategy:** Versioned, forward-only SQL migrations embedded at compile time (`&[Migration { version, name, sqlite_sql, postgres_sql, mysql_sql }]`), mirroring Mailflare's 3-dialect discipline (`drizzle/migrations*`). In Milestone A, `sqlite_sql` is populated and executed; `postgres_sql` and `mysql_sql` fields are present in the trait/struct design so adding PG/MySQL later is additive, not a rewrite.
 
@@ -107,5 +107,5 @@ Built from `/home/ubuntu/repos/leptos_wasi/examples/cf-counter` (`546cf34`) with
 - **Uncompressed `.wasm`:** **3,653,088 bytes (~3.48 MiB)**
 - **Gzipped `.wasm`:** **947,377 bytes (~925 KiB)**
 
-### Projected First-Slice (`mail-gol` Milestones A–C) Wasm Budget
-Adding the measured mail/auth/SQL crates (`ammonia` 847 KiB + `mail-parser` 175 KiB + `sea-query` 149 KiB + `mail-builder` 73 KiB + `bcrypt` 72 KiB ≈ **1.32 MiB** uncompressed, ~442 KiB gzipped) to the `cf-counter` Leptos+Workers baseline (~3.48 MiB) projects an initial `mail-gol` SSR Worker around **~5–7 MiB uncompressed** (~1.5–2.2 MiB gzipped) — well under Cloudflare's **64 MiB** uncompressed limit, though **startup time (1 s limit)** and **client hydration Wasm size** remain key metrics to track in `benchmark-plan.md`.
+### Projected First-Slice (`mailer` Milestones A–C) Wasm Budget
+Adding the measured mail/auth/SQL crates (`ammonia` 847 KiB + `mail-parser` 175 KiB + `sea-query` 149 KiB + `mail-builder` 73 KiB + `bcrypt` 72 KiB ≈ **1.32 MiB** uncompressed, ~442 KiB gzipped) to the `cf-counter` Leptos+Workers baseline (~3.48 MiB) projects an initial `mailer` SSR Worker around **~5–7 MiB uncompressed** (~1.5–2.2 MiB gzipped) — well under Cloudflare's **64 MiB** uncompressed limit, though **startup time (1 s limit)** and **client hydration Wasm size** remain key metrics to track in `benchmark-plan.md`.

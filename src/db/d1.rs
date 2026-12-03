@@ -6,7 +6,7 @@ use wasm_bindgen::JsValue;
 use worker::D1Database;
 
 use crate::db::{Database, Row, SqlDialect, SqlValue};
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 
 /// Wrapper around [`worker::D1Database`] implementing [`Database`].
 pub struct D1Adapter {
@@ -75,14 +75,14 @@ impl Database for D1Adapter {
             .db
             .prepare(sql)
             .bind(&js_params)
-            .map_err(|e| GolError::Internal(format!("d1 bind failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("d1 bind failed: {e}")))?;
         let res = stmt
             .all()
             .await
-            .map_err(|e| GolError::Internal(format!("d1 query failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("d1 query failed: {e}")))?;
         let raw_rows: Vec<BTreeMap<String, serde_json::Value>> = res
             .results()
-            .map_err(|e| GolError::Internal(format!("d1 results decode failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("d1 results decode failed: {e}")))?;
         let mut out = Vec::with_capacity(raw_rows.len());
         for map in raw_rows {
             let mut row = Row::new();
@@ -100,11 +100,11 @@ impl Database for D1Adapter {
             .db
             .prepare(sql)
             .bind(&js_params)
-            .map_err(|e| GolError::Internal(format!("d1 bind failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("d1 bind failed: {e}")))?;
         let res = stmt
             .run()
             .await
-            .map_err(|e| GolError::Internal(format!("d1 execute failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("d1 execute failed: {e}")))?;
         let changes = res
             .meta()
             .ok()
@@ -118,7 +118,7 @@ impl Database for D1Adapter {
         self.db
             .exec(sql)
             .await
-            .map_err(|e| GolError::Internal(format!("d1 exec failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("d1 exec failed: {e}")))?;
         Ok(())
     }
 }

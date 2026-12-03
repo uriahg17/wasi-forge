@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use bytes::Bytes;
 
 use crate::auth::password::generate_opaque_token;
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 
 /// A single message delivered to a [`QueueConsumer`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,7 +93,7 @@ impl MemoryQueue {
         let guard = self
             .pending
             .lock()
-            .map_err(|_| GolError::Internal("memory queue lock poisoned".to_owned()))?;
+            .map_err(|_| RushError::Internal("memory queue lock poisoned".to_owned()))?;
         Ok(guard.len())
     }
 
@@ -102,7 +102,7 @@ impl MemoryQueue {
         let guard = self
             .dead_letters
             .lock()
-            .map_err(|_| GolError::Internal("memory queue dlq lock poisoned".to_owned()))?;
+            .map_err(|_| RushError::Internal("memory queue dlq lock poisoned".to_owned()))?;
         Ok(guard.clone())
     }
 
@@ -120,7 +120,7 @@ impl MemoryQueue {
                 let mut guard = self
                     .pending
                     .lock()
-                    .map_err(|_| GolError::Internal("memory queue lock poisoned".to_owned()))?;
+                    .map_err(|_| RushError::Internal("memory queue lock poisoned".to_owned()))?;
                 guard.pop_front()
             };
             let Some(mut msg) = next else {
@@ -136,13 +136,13 @@ impl MemoryQueue {
                     if msg.attempts < max_attempts {
                         report.retried += 1;
                         let mut guard = self.pending.lock().map_err(|_| {
-                            GolError::Internal("memory queue lock poisoned".to_owned())
+                            RushError::Internal("memory queue lock poisoned".to_owned())
                         })?;
                         guard.push_back(msg);
                     } else {
                         report.dead_lettered += 1;
                         let mut dlq = self.dead_letters.lock().map_err(|_| {
-                            GolError::Internal("memory queue dlq lock poisoned".to_owned())
+                            RushError::Internal("memory queue dlq lock poisoned".to_owned())
                         })?;
                         dlq.push((
                             msg,
@@ -153,7 +153,7 @@ impl MemoryQueue {
                 Ok(QueueOutcome::DeadLetter { reason }) => {
                     report.dead_lettered += 1;
                     let mut dlq = self.dead_letters.lock().map_err(|_| {
-                        GolError::Internal("memory queue dlq lock poisoned".to_owned())
+                        RushError::Internal("memory queue dlq lock poisoned".to_owned())
                     })?;
                     dlq.push((msg, reason));
                 }
@@ -161,13 +161,13 @@ impl MemoryQueue {
                     if msg.attempts < max_attempts {
                         report.retried += 1;
                         let mut guard = self.pending.lock().map_err(|_| {
-                            GolError::Internal("memory queue lock poisoned".to_owned())
+                            RushError::Internal("memory queue lock poisoned".to_owned())
                         })?;
                         guard.push_back(msg);
                     } else {
                         report.dead_lettered += 1;
                         let mut dlq = self.dead_letters.lock().map_err(|_| {
-                            GolError::Internal("memory queue dlq lock poisoned".to_owned())
+                            RushError::Internal("memory queue dlq lock poisoned".to_owned())
                         })?;
                         dlq.push((msg, err.to_string()));
                     }
@@ -199,7 +199,7 @@ impl QueueProducer for MemoryQueue {
         let mut guard = self
             .pending
             .lock()
-            .map_err(|_| GolError::Internal("memory queue lock poisoned".to_owned()))?;
+            .map_err(|_| RushError::Internal("memory queue lock poisoned".to_owned()))?;
         guard.push_back(msg);
         Ok(id)
     }
@@ -231,7 +231,7 @@ impl QueueProducer for WorkersQueueProducer {
     ) -> Result<String> {
         let id = generate_opaque_token("qmsg")?;
         let text = String::from_utf8(payload.to_vec())
-            .map_err(|e| GolError::BadRequest(format!("queue payload must be utf-8 json: {e}")))?;
+            .map_err(|e| RushError::BadRequest(format!("queue payload must be utf-8 json: {e}")))?;
         let envelope = serde_json::json!({
             "id": id,
             "idempotency_key": idempotency_key,
@@ -240,7 +240,7 @@ impl QueueProducer for WorkersQueueProducer {
         self.queue
             .send(envelope)
             .await
-            .map_err(|e| GolError::Internal(format!("workers queue send failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("workers queue send failed: {e}")))?;
         Ok(id)
     }
 }

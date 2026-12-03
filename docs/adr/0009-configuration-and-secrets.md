@@ -6,7 +6,7 @@
 Configuration comes from `worker::Env` (`env.var` / `env.secret`) on Cloudflare Workers, WASI environment / Spin variables on `wasm32-wasip2`, and `std::env` (optionally `.env` locally) on native hosts. Secrets must never be committed or logged.
 
 ## Decision
-1. **Define `gol::config::ConfigProvider` trait:**
+1. **Define `rush::config::ConfigProvider` trait:**
    - `var(&self, key: &str) -> Result<Option<String>, ConfigError>`
    - `secret(&self, key: &str) -> Result<Option<SecretString>, ConfigError>` (wrapping `zeroize::Zeroizing<String>` with a redacted `Debug` implementation that prints `[REDACTED]`).
    - Typed helper `require_var` / `require_secret` failing fast with explicit missing-key errors at startup/request boundary.

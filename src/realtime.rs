@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 
 /// A single mailbox/application realtime notification event.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -65,7 +65,7 @@ impl EventPublisher for MemoryEventBus {
         let mut guard = self
             .events
             .lock()
-            .map_err(|_| GolError::Internal("event bus lock poisoned".to_owned()))?;
+            .map_err(|_| RushError::Internal("event bus lock poisoned".to_owned()))?;
         guard.push(event);
         if guard.len() > self.max_events {
             let drain = guard.len() - self.max_events;
@@ -82,7 +82,7 @@ impl EventPublisher for MemoryEventBus {
         let guard = self
             .events
             .lock()
-            .map_err(|_| GolError::Internal("event bus lock poisoned".to_owned()))?;
+            .map_err(|_| RushError::Internal("event bus lock poisoned".to_owned()))?;
         Ok(guard
             .iter()
             .filter(|e| e.timestamp >= since_unix && topics.iter().any(|t| t == &e.topic))

@@ -1,4 +1,4 @@
-//! `gol` — Runtime-neutral pure-Rust full-stack WebAssembly web framework.
+//! `rush` — Runtime-neutral pure-Rust full-stack WebAssembly web framework.
 //!
 //! Designed for Cloudflare Workers (`wasm32-unknown-unknown`), Spin/Wasmtime (`wasm32-wasip2`),
 //! and native local development/testing (`serve` + `native-sqlite`).
@@ -23,7 +23,7 @@ pub mod storage;
 pub mod testing;
 pub mod validation;
 
-pub use error::{GolError, Result, ValidationErrors};
+pub use error::{Result, RushError, ValidationErrors};
 pub use pagination::{Page, PageRequest};
 pub use request::Request;
 pub use response::{Binary, Html, IntoResponse, Json, Redirect, Response};
@@ -59,7 +59,7 @@ mod tests {
             .unwrap_or_default();
 
         let app = TestApp::new(router);
-        let resp = app.get("/hello/gol", &[]).await;
+        let resp = app.get("/hello/rush", &[]).await;
         assert_eq!(resp.status(), StatusCode::OK);
         assert!(resp.headers().contains_key("x-request-id"));
         assert_eq!(
@@ -72,7 +72,7 @@ mod tests {
         let too_big = app
             .request(
                 http::Method::POST,
-                "/hello/gol",
+                "/hello/rush",
                 &[],
                 Bytes::from_static(b"01234567890123456789"),
             )

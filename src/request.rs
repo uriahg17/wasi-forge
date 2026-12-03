@@ -7,7 +7,7 @@ use cookie::Cookie;
 use http::{HeaderMap, Method, Uri, header};
 use serde::de::DeserializeOwned;
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 
 /// Default maximum request body size (2 MiB).
 pub const DEFAULT_MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
@@ -39,7 +39,7 @@ impl PathParams {
     /// Gets a required path parameter or returns `400 Bad Request`.
     pub fn require(&self, key: &str) -> Result<&str> {
         self.get(key)
-            .ok_or_else(|| GolError::BadRequest(format!("missing path parameter `{key}`")))
+            .ok_or_else(|| RushError::BadRequest(format!("missing path parameter `{key}`")))
     }
 }
 
@@ -126,20 +126,20 @@ impl Request {
     /// Deserializes the JSON request body.
     pub fn json<T: DeserializeOwned>(&self) -> Result<T> {
         serde_json::from_slice(self.inner.body())
-            .map_err(|err| GolError::BadRequest(format!("invalid json body: {err}")))
+            .map_err(|err| RushError::BadRequest(format!("invalid json body: {err}")))
     }
 
     /// Deserializes an `application/x-www-form-urlencoded` body.
     pub fn form<T: DeserializeOwned>(&self) -> Result<T> {
         serde_urlencoded::from_bytes(self.inner.body())
-            .map_err(|err| GolError::BadRequest(format!("invalid form body: {err}")))
+            .map_err(|err| RushError::BadRequest(format!("invalid form body: {err}")))
     }
 
     /// Deserializes URL query parameters.
     pub fn query<T: DeserializeOwned>(&self) -> Result<T> {
         let q = self.inner.uri().query().unwrap_or("");
         serde_urlencoded::from_str(q)
-            .map_err(|err| GolError::BadRequest(format!("invalid query string: {err}")))
+            .map_err(|err| RushError::BadRequest(format!("invalid query string: {err}")))
     }
 
     /// Extracts a named cookie value from the `Cookie` header(s).

@@ -11,7 +11,7 @@ use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto::Builder;
 use tokio::net::TcpListener;
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 use crate::request::Request;
 use crate::response::IntoResponse;
 use crate::router::Router;
@@ -20,13 +20,13 @@ use crate::router::Router;
 pub async fn serve(addr: SocketAddr, router: Arc<Router>) -> Result<()> {
     let listener = TcpListener::bind(addr)
         .await
-        .map_err(|e| GolError::Internal(format!("bind {addr} failed: {e}")))?;
+        .map_err(|e| RushError::Internal(format!("bind {addr} failed: {e}")))?;
 
     loop {
         let (stream, _peer) = listener
             .accept()
             .await
-            .map_err(|e| GolError::Internal(format!("accept failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("accept failed: {e}")))?;
         let router = Arc::clone(&router);
         tokio::spawn(async move {
             let io = TokioIo::new(stream);
@@ -39,10 +39,10 @@ pub async fn serve(addr: SocketAddr, router: Arc<Router>) -> Result<()> {
                     let resp = match limited.collect().await {
                         Ok(collected) => {
                             let bytes = collected.to_bytes();
-                            let gol_req = Request::new(http::Request::from_parts(parts, bytes));
-                            router.handle(gol_req).await
+                            let rush_req = Request::new(http::Request::from_parts(parts, bytes));
+                            router.handle(rush_req).await
                         }
-                        Err(_) => GolError::PayloadTooLarge { max_bytes }.into_response(),
+                        Err(_) => RushError::PayloadTooLarge { max_bytes }.into_response(),
                     };
                     let (rparts, rbody) = resp.into_parts();
                     Ok::<_, std::convert::Infallible>(http::Response::from_parts(

@@ -6,7 +6,7 @@
 Inbound email processing (`mail-parser` + `ammonia` + attachment storage + routing rules) must decouple SMTP/Email-Routing acceptance from heavier parsing and DB writes so transient D1/R2 errors can retry safely without losing mail, and duplicate deliveries never create duplicate messages.
 
 ## Decision
-1. **Define `gol::queue` traits:**
+1. **Define `rush::queue` traits:**
    - `QueueMessage { id, queue, payload: Bytes, attempts: u32, idempotency_key: Option<String> }`
    - `QueueOutcome { Ack, Retry { delay_secs: u32, reason: String }, DeadLetter { reason: String } }`
    - `QueueProducer` (`enqueue(queue, payload, idempotency_key)`)

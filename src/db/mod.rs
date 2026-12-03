@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 
 #[cfg(feature = "native-sqlite")]
 pub mod sqlite;
@@ -115,10 +115,10 @@ impl Row {
     pub fn text(&self, name: &str) -> Result<String> {
         match self.columns.get(name) {
             Some(SqlValue::Text(s)) => Ok(s.clone()),
-            Some(other) => Err(GolError::Internal(format!(
+            Some(other) => Err(RushError::Internal(format!(
                 "column `{name}` expected text, got {other:?}"
             ))),
-            None => Err(GolError::Internal(format!("missing column `{name}`"))),
+            None => Err(RushError::Internal(format!("missing column `{name}`"))),
         }
     }
 
@@ -127,7 +127,7 @@ impl Row {
         match self.columns.get(name) {
             Some(SqlValue::Text(s)) => Ok(Some(s.clone())),
             Some(SqlValue::Null) | None => Ok(None),
-            Some(other) => Err(GolError::Internal(format!(
+            Some(other) => Err(RushError::Internal(format!(
                 "column `{name}` expected opt text, got {other:?}"
             ))),
         }
@@ -138,10 +138,10 @@ impl Row {
         match self.columns.get(name) {
             Some(SqlValue::Integer(n)) => Ok(*n),
             Some(SqlValue::Real(f)) => Ok(*f as i64),
-            Some(other) => Err(GolError::Internal(format!(
+            Some(other) => Err(RushError::Internal(format!(
                 "column `{name}` expected integer, got {other:?}"
             ))),
-            None => Err(GolError::Internal(format!("missing column `{name}`"))),
+            None => Err(RushError::Internal(format!("missing column `{name}`"))),
         }
     }
 
@@ -151,7 +151,7 @@ impl Row {
             Some(SqlValue::Integer(n)) => Ok(Some(*n)),
             Some(SqlValue::Real(f)) => Ok(Some(*f as i64)),
             Some(SqlValue::Null) | None => Ok(None),
-            Some(other) => Err(GolError::Internal(format!(
+            Some(other) => Err(RushError::Internal(format!(
                 "column `{name}` expected opt integer, got {other:?}"
             ))),
         }
@@ -207,10 +207,10 @@ pub struct Migration {
     pub mysql_sql: Option<&'static str>,
 }
 
-/// Applies all unapplied [`Migration`] entries in order, recording versions in `gol_migrations`.
+/// Applies all unapplied [`Migration`] entries in order, recording versions in `rush_migrations`.
 pub async fn run_migrations(db: &dyn Database, migrations: &[Migration]) -> Result<usize> {
     db.execute_batch(
-        "CREATE TABLE IF NOT EXISTS gol_migrations (
+        "CREATE TABLE IF NOT EXISTS rush_migrations (
             version TEXT PRIMARY KEY NOT NULL,
             name TEXT NOT NULL,
             applied_at INTEGER NOT NULL DEFAULT (unixepoch())
@@ -218,7 +218,7 @@ pub async fn run_migrations(db: &dyn Database, migrations: &[Migration]) -> Resu
     )
     .await?;
 
-    let existing = db.query("SELECT version FROM gol_migrations", &[]).await?;
+    let existing = db.query("SELECT version FROM rush_migrations", &[]).await?;
     let applied: std::collections::BTreeSet<String> = existing
         .iter()
         .filter_map(|r| r.text("version").ok())
@@ -232,15 +232,15 @@ pub async fn run_migrations(db: &dyn Database, migrations: &[Migration]) -> Resu
         let sql = match db.dialect() {
             SqlDialect::Sqlite => m.sqlite_sql,
             SqlDialect::Postgres => m.postgres_sql.ok_or_else(|| {
-                GolError::Internal(format!("migration `{}` has no PostgreSQL SQL", m.version))
+                RushError::Internal(format!("migration `{}` has no PostgreSQL SQL", m.version))
             })?,
             SqlDialect::Mysql => m.mysql_sql.ok_or_else(|| {
-                GolError::Internal(format!("migration `{}` has no MySQL SQL", m.version))
+                RushError::Internal(format!("migration `{}` has no MySQL SQL", m.version))
             })?,
         };
         db.execute_batch(sql).await?;
         db.execute(
-            "INSERT INTO gol_migrations (version, name) VALUES (?, ?)",
+            "INSERT INTO rush_migrations (version, name) VALUES (?, ?)",
             &[SqlValue::from(m.version), SqlValue::from(m.name)],
         )
         .await?;

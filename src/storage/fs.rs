@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use bytes::Bytes;
 
-use crate::error::{GolError, Result};
+use crate::error::{Result, RushError};
 use crate::storage::{ObjectData, ObjectList, ObjectMeta, ObjectStore, validate_key};
 
 /// Local filesystem object store rooted at a fixed directory.
@@ -19,9 +19,9 @@ impl FsObjectStore {
     /// Creates or opens a local filesystem store rooted at `root`.
     pub fn new(root: impl AsRef<Path>) -> Result<Self> {
         fs::create_dir_all(root.as_ref())
-            .map_err(|e| GolError::Internal(format!("create object store dir failed: {e}")))?;
+            .map_err(|e| RushError::Internal(format!("create object store dir failed: {e}")))?;
         let canonical = fs::canonicalize(root.as_ref()).map_err(|e| {
-            GolError::Internal(format!("canonicalize object store dir failed: {e}"))
+            RushError::Internal(format!("canonicalize object store dir failed: {e}"))
         })?;
         Ok(Self { root: canonical })
     }
@@ -30,7 +30,7 @@ impl FsObjectStore {
         let key = validate_key(key)?;
         let target = self.root.join(key);
         if !target.starts_with(&self.root) {
-            return Err(GolError::BadRequest(format!("invalid object key `{key}`")));
+            return Err(RushError::BadRequest(format!("invalid object key `{key}`")));
         }
         Ok(target)
     }
@@ -56,7 +56,7 @@ impl ObjectStore for FsObjectStore {
                 }))
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(GolError::Internal(format!("fs read failed: {e}"))),
+            Err(e) => Err(RushError::Internal(format!("fs read failed: {e}"))),
         }
     }
 
@@ -91,7 +91,7 @@ impl ObjectStore for FsObjectStore {
             }
             Ok(_) => Ok(None),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(GolError::Internal(format!("fs head failed: {e}"))),
+            Err(e) => Err(RushError::Internal(format!("fs head failed: {e}"))),
         }
     }
 
@@ -99,10 +99,10 @@ impl ObjectStore for FsObjectStore {
         let path = self.resolve(key)?;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)
-                .map_err(|e| GolError::Internal(format!("fs mkdir failed: {e}")))?;
+                .map_err(|e| RushError::Internal(format!("fs mkdir failed: {e}")))?;
         }
         fs::write(&path, body.as_ref())
-            .map_err(|e| GolError::Internal(format!("fs write failed: {e}")))
+            .map_err(|e| RushError::Internal(format!("fs write failed: {e}")))
     }
 
     async fn delete(&self, key: &str) -> Result<()> {
@@ -110,7 +110,7 @@ impl ObjectStore for FsObjectStore {
         match fs::remove_file(&path) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(GolError::Internal(format!("fs delete failed: {e}"))),
+            Err(e) => Err(RushError::Internal(format!("fs delete failed: {e}"))),
         }
     }
 
@@ -137,13 +137,13 @@ fn collect_files(
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(GolError::Internal(format!("fs read_dir failed: {e}"))),
+        Err(e) => return Err(RushError::Internal(format!("fs read_dir failed: {e}"))),
     };
     for entry in entries {
         if out.len() >= limit {
             break;
         }
-        let entry = entry.map_err(|e| GolError::Internal(format!("fs dir entry failed: {e}")))?;
+        let entry = entry.map_err(|e| RushError::Internal(format!("fs dir entry failed: {e}")))?;
         let path = entry.path();
         if path.is_dir() {
             collect_files(root, &path, prefix, limit, out)?;

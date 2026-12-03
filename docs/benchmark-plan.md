@@ -1,4 +1,4 @@
-# Benchmark Plan: Mailflare vs `mail-gol` (`gol`)
+# Benchmark Plan: Mailflare vs `mailer` (`rush`)
 
 > **Measurement rule:** Unmeasured hypotheses (such as "14 ms" vs "2 ms" CPU time) are **not** facts and must never be reported as results. Every claim about CPU time, latency, bundle size, or cost must come from a reproducible run recorded under this plan.
 
@@ -6,7 +6,7 @@
 
 ## 1. Objectives
 
-Measure and compare `mailflare` (vinext/Vite + React + Drizzle + Node/Workers) against `mail-gol` (`gol` + Leptos SSR/hydration + `worker` 0.9.0) across:
+Measure and compare `mailflare` (vinext/Vite + React + Drizzle + Node/Workers) against `mailer` (`rush` + Leptos SSR/hydration + `worker` 0.9.0) across:
 1. **Worker CPU time** (p50, p95, p99 in milliseconds) — directly drives Cloudflare Workers Paid billing ($0.02 / 1M CPU ms) and Free-tier feasibility (10 ms limit).
 2. **End-to-end wall-clock latency** (p50, p95, p99 in milliseconds) — cold isolate start and warm requests.
 3. **Worker isolate startup time** (ms) — must stay comfortably under Cloudflare's 1,000 ms limit.
@@ -35,14 +35,14 @@ Both systems run against the **same seeded dataset** (e.g., 1 domain, 5 users, 2
 ## 3. Environments & Execution Protocol
 
 ### Phase 1 — Local Reproducible Benchmarks (No Live Cloudflare Account Required)
-- Run both `mailflare` (`wrangler dev` / local Miniflare) and `mail-gol` (`wrangler dev` / local Miniflare, plus `gol` native server as a reference point) on the same machine.
+- Run both `mailflare` (`wrangler dev` / local Miniflare) and `mailer` (`wrangler dev` / local Miniflare, plus `rush` native server as a reference point) on the same machine.
 - Warmup: 100 requests discarded.
 - Measurement: 1,000 sequential + 1,000 concurrent (concurrency=10) requests per scenario using `oha` or `wrk`/`hyperfine`.
 - Record: p50/p95/p99 wall-clock latency, RSS memory, `.wasm` & JS bundle sizes (`stat` + `gzip -9`), and D1 query count.
 
 ### Phase 2 — Live Cloudflare Workers Benchmarks (Gated on User Approval)
 - **Requires explicit user approval** and a **throwaway Cloudflare account / subdomain** (never touch production zones or real email).
-- Deploy both `mailflare` (pinned commit `81de3a1`) and `mail-gol` (tagged milestone commit) to the same Cloudflare account & region, backed by identically seeded D1 databases and R2 buckets.
+- Deploy both `mailflare` (pinned commit `81de3a1`) and `mailer` (tagged milestone commit) to the same Cloudflare account & region, backed by identically seeded D1 databases and R2 buckets.
 - Capture Cloudflare **Tail Workers / Workers Trace Events** (`cpuTime`, `wallTime`, `outcome`, cold-start flags) over 500 requests per scenario from a fixed client region.
 - Compute monthly cost projection using Cloudflare's published Standard pricing ($0.30 / 1M requests + $0.02 / 1M CPU ms) at 1M, 10M, and 100M requests/month.
 
@@ -61,7 +61,7 @@ Both systems run against the **same seeded dataset** (e.g., 1 domain, 5 users, 2
 
 ---
 
-## 5. Regression Budgets (CI-Tracked in `gol` & `mail-gol`)
+## 5. Regression Budgets (CI-Tracked in `rush` & `mailer`)
 
 - Server `.wasm` uncompressed size: alert if > **15 MiB** (hard Cloudflare limit: 64 MiB).
 - Client hydration `.wasm` gzipped size: target < **400 KiB** (investigate `wasm-opt -Oz` + `leptos` islands / `wasm_split` if exceeded).

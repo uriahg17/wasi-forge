@@ -5,7 +5,7 @@
 - **Licence:** MIT (clean-room; no Mailflare code or assets copied) (`LICENSE`)
 - **Scale verified:** 57 Drizzle tables in `src/db/schema/index.ts` (plus FTS5 virtual table `messages_fts` in `drizzle/migrations/0030_*.sql`), 205 API route files under `src/app/api/`, 97 `node:test` files under `tests/*.test.mjs`, 2 Playwright E2E files under `tests/e2e/`, 86 SQLite migrations (`drizzle/migrations/`), 8 PostgreSQL migrations (`drizzle/migrations-pg/`), 8 MySQL migrations (`drizzle/migrations-mysql/`), 34 UI locales (`src/lib/i18n/locales.ts`, 3 RTL: `ar`, `ur`, `fa`).
 
-> **Licensing note:** This document is a specification inventory only. `mail-gol` will be licensed MIT (clean-room; no Mailflare code or assets copied) as a derivative port. `gol` must remain MIT-licensed and contain zero code derived from Mailflare.
+> **Licensing note:** This document is a specification inventory only. `mailer` will be licensed MIT (clean-room; no Mailflare code or assets copied) as a derivative port. `rush` must remain MIT-licensed and contain zero code derived from Mailflare.
 
 ---
 
@@ -31,7 +31,7 @@
 | 16 | Public API (`/api/v1/*`), API keys, audit logs, admin | Later | Medium | High | Medium |
 | 17 | Internationalisation (34 languages, RTL) | Later (English first; i18n architecture planned early) | Low-Med | Low | Low (non-en loaded as static assets) |
 | 18 | Multi-database behaviour & object-storage backends | Partial (D1/SQLite + R2/local in first slice; PG/MySQL/B2/S3 later) | High | High | High |
-| 19 | Node/Docker runtime & SMTP server | Native server adapter in `gol` from Phase 2; SMTP listener later | High | High (SPF/DKIM/DMARC) | Medium |
+| 19 | Node/Docker runtime & SMTP server | Native server adapter in `rush` from Phase 2; SMTP listener later | High | High (SPF/DKIM/DMARC) | Medium |
 | 20 | Licensing, branding, self-update | **Dropped (licensing/self-update); branding/multi-account/sharing/forwarding unlocked by default** | Low | Low | Low |
 | 21 | Deployment & operations | Yes (local `wrangler dev` + templates in Milestone A) | Medium | Medium | Low |
 
@@ -125,7 +125,7 @@
 - **Cloudflare-specific dependencies:** `BUCKET` (JMAP blob uploads `jmap-uploads/` and downloads), daily cron for 30-day change retention (`runJmapChangeRetention`).
 - **Tables touched:** `jmap_mailbox_revisions`, `jmap_changes`, `jmap_change_floor` (trigger-maintained, excluded from backups), `messages`, `folders`, `mailboxes`, `mailbox_aliases`, `api_keys`.
 - **Existing tests:** `jmap-batch-limit.test.mjs`, `jmap-capabilities.test.mjs`, `jmap-email-import.test.mjs`, `jmap-request-memo.test.mjs`.
-- **First slice:** Deferred (later milestone). Note: `handler.ts` is already framework-free in Mailflare — good model for `gol`.
+- **First slice:** Deferred (later milestone). Note: `handler.ts` is already framework-free in Mailflare — good model for `rush`.
 - **Porting complexity:** High.
 - **Security/correctness risk:** High (must never silently drop unsupported `Email/query` header filters per RFC 8620 §5.5; access fingerprint invalidation on sharing changes).
 - **Performance sensitivity:** Medium-High (per-request read memoization `ctx.memo`).
@@ -177,7 +177,7 @@
 - **Cloudflare-specific dependencies:** Three Cloudflare Queues (`mailflare-inbound`, `mailflare-outbound`, `mailflare-agent`); two Cron Triggers (`0 2 * * *`, `*/5 * * * *`); `ctx.waitUntil()`.
 - **Tables touched:** All job/retention tables (`outbound_jobs`, `webhook_deliveries`, `import_jobs`, `agent_jobs`, `follow_ups`, `calendar_events`, `messages`, `drive_items`, `users`, `jmap_changes`, `backups`).
 - **Existing tests:** Covered indirectly via `follow-ups.test.mjs`, `calendar-reminders.test.mjs`, `import-staging.test.mjs`.
-- **First slice:** Milestone C introduces the `gol` queue abstraction for inbound mail processing; crons and other queue job types follow in later milestones.
+- **First slice:** Milestone C introduces the `rush` queue abstraction for inbound mail processing; crons and other queue job types follow in later milestones.
 - **Porting complexity:** Medium.
 - **Security/correctness risk:** High (idempotent job claiming, conditional updates to prevent duplicate reminders/sends, retry/DLQ semantics).
 - **Performance sensitivity:** Medium (`max_batch_timeout: 1` on outbound for undo-send responsiveness; `max_batch_size: 1` on agent).
@@ -268,7 +268,7 @@
 - **Cloudflare-specific dependencies:** D1 binding `DB`, optional `HYPERDRIVE` binding, R2 binding `BUCKET`.
 - **Tables touched:** All 57 tables; migration ledgers `d1_migrations` / `mailflare_migrations`.
 - **Existing tests:** `database-dialects.test.mjs`, `database-errors.test.mjs`, `sqlite-defaults.test.mjs`, `b2-bucket.test.mjs`.
-- **First slice:** Milestone A targets **D1 (Workers) and SQLite (Spin/native)** behind `gol`'s runtime-neutral database trait, and **R2 (Workers) + filesystem (native)** behind `gol`'s object-storage trait. PostgreSQL, MySQL, libSQL, and S3/B2 adapters are documented as temporary limitations with a clear trait-based path back.
+- **First slice:** Milestone A targets **D1 (Workers) and SQLite (Spin/native)** behind `rush`'s runtime-neutral database trait, and **R2 (Workers) + filesystem (native)** behind `rush`'s object-storage trait. PostgreSQL, MySQL, libSQL, and S3/B2 adapters are documented as temporary limitations with a clear trait-based path back.
 - **Porting complexity:** High (Rust has no single Wasm+native driver for D1+SQLite+PG+MySQL; see Track D and ADR-0007).
 - **Security/correctness risk:** High (parameter binding, SQL dialect divergence, transaction/locking semantics).
 - **Performance sensitivity:** High.
@@ -281,7 +281,7 @@
 - **Cloudflare-specific dependencies:** None (replaces every CF binding with a local implementation).
 - **Tables touched:** All tables via `sqlite-database.ts` or external DB.
 - **Existing tests:** `provision-node-catchall.test.mjs`.
-- **First slice:** `server/runtime/env.ts` directly informs `gol`'s native adapter seam (SQLite, local file bucket, in-process queue, hyper/tokio HTTP server). The inbound SMTP server itself is deferred to a post-slice self-hosting milestone.
+- **First slice:** `server/runtime/env.ts` directly informs `rush`'s native adapter seam (SQLite, local file bucket, in-process queue, hyper/tokio HTTP server). The inbound SMTP server itself is deferred to a post-slice self-hosting milestone.
 - **Porting complexity:** High (SMTP + SPF/DKIM/DMARC verification).
 - **Security/correctness risk:** High (SMTP must reject unknown domains before DATA and never trust sender-supplied `Authentication-Results`).
 - **Performance sensitivity:** Medium.
@@ -298,8 +298,8 @@
     3. `canShareMailboxes` (active Team only)
     4. `canForwardEmail` (active Pro or Team)
   - Self-update dispatches `deploy-update.yml` via GitHub API (`GITHUB_UPDATE_TOKEN`) to merge upstream and trigger Cloudflare Git deployment.
-- **Status:** **User-decided (2026-12-02):** `mail-gol` will **not** port Paymug licensing or paid-tier entitlement gates. Branding customization, multi-account management, shared mailboxes, and email forwarding will be standard built-in features gated only by normal admin/role permissions (retaining MIT (clean-room; no Mailflare code or assets copied) licence and Mailflare attribution). GitHub Actions self-update remains excluded from the first slice.
-- **Tables touched:** `license_settings` (dropped in `mail-gol`), `app_settings`.
+- **Status:** **User-decided (2026-12-02):** `mailer` will **not** port Paymug licensing or paid-tier entitlement gates. Branding customization, multi-account management, shared mailboxes, and email forwarding will be standard built-in features gated only by normal admin/role permissions (retaining MIT (clean-room; no Mailflare code or assets copied) licence and Mailflare attribution). GitHub Actions self-update remains excluded from the first slice.
+- **Tables touched:** `license_settings` (dropped in `mailer`), `app_settings`.
 - **Existing tests:** None dedicated in `tests/*.test.mjs`.
 - **First slice:** Excluded (branding & multi-account come in later admin milestones without license gates).
 

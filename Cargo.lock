@@ -371,45 +371,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gol"
-version = "0.1.0"
-dependencies = [
- "async-trait",
- "bcrypt",
- "bytes",
- "cookie",
- "email_address",
- "futures",
- "getrandom 0.2.17",
- "getrandom 0.3.4",
- "getrandom 0.4.3",
- "hex",
- "http",
- "http-body-util",
- "hyper",
- "hyper-util",
- "js-sys",
- "mime_guess",
- "routefinder",
- "rusqlite",
- "sea-query",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "sha2",
- "subtle",
- "thiserror",
- "tokio",
- "tracing",
- "url",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "worker",
- "worker-sys",
- "zeroize",
-]
-
-[[package]]
 name = "h2"
 version = "0.4.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -869,6 +830,45 @@ checksum = "0971d3c8943a6267d6bd0d782fdc4afa7593e7381a92a3df950ff58897e066b5"
 dependencies = [
  "smartcow",
  "smartstring",
+]
+
+[[package]]
+name = "rush"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "bcrypt",
+ "bytes",
+ "cookie",
+ "email_address",
+ "futures",
+ "getrandom 0.2.17",
+ "getrandom 0.3.4",
+ "getrandom 0.4.3",
+ "hex",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "js-sys",
+ "mime_guess",
+ "routefinder",
+ "rusqlite",
+ "sea-query",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sha2",
+ "subtle",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "url",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "worker",
+ "worker-sys",
+ "zeroize",
 ]
 
 [[package]]
