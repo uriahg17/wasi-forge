@@ -18,6 +18,7 @@ pub struct Router {
     middlewares: Vec<Arc<dyn Middleware>>,
     fallback: HandlerFn,
     max_body_bytes: usize,
+    path_body_limits: Vec<(&'static str, usize)>,
 }
 
 impl Default for Router {
@@ -41,6 +42,7 @@ impl Router {
             middlewares: Vec::new(),
             fallback,
             max_body_bytes: DEFAULT_MAX_BODY_BYTES,
+            path_body_limits: Vec::new(),
         }
     }
 
@@ -49,6 +51,33 @@ impl Router {
     pub const fn max_body_bytes(mut self, max_bytes: usize) -> Self {
         self.max_body_bytes = max_bytes;
         self
+    }
+
+    /// Adds a body-size limit for paths beginning with `path_prefix`.
+    ///
+    /// The longest matching prefix takes precedence over shorter prefixes and the default.
+    #[must_use]
+    pub fn max_body_bytes_for(mut self, path_prefix: &'static str, max_bytes: usize) -> Self {
+        if let Some((_, limit)) = self
+            .path_body_limits
+            .iter_mut()
+            .find(|(prefix, _)| *prefix == path_prefix)
+        {
+            *limit = max_bytes;
+        } else {
+            self.path_body_limits.push((path_prefix, max_bytes));
+        }
+        self
+    }
+
+    /// Returns the longest matching path-prefix limit or the configured default.
+    #[must_use]
+    pub fn max_body_bytes_for_path(&self, path: &str) -> usize {
+        self.path_body_limits
+            .iter()
+            .filter(|(prefix, _)| path.starts_with(*prefix))
+            .max_by_key(|(prefix, _)| prefix.len())
+            .map_or(self.max_body_bytes, |(_, limit)| *limit)
     }
 
     /// Returns the configured maximum request body size in bytes.
@@ -205,11 +234,9 @@ impl Router {
     /// Dispatches a [`Request`] through the body-size check, middleware pipeline, and matched handler.
     pub fn handle<'a>(&'a self, mut req: Request) -> BoxFuture<'a, Response> {
         Box::pin(async move {
-            if req.body().len() > self.max_body_bytes {
-                return ForgeError::PayloadTooLarge {
-                    max_bytes: self.max_body_bytes,
-                }
-                .into_response();
+            let max_bytes = self.max_body_bytes_for_path(req.path());
+            if req.body().len() > max_bytes {
+                return ForgeError::PayloadTooLarge { max_bytes }.into_response();
             }
 
             let handler = if let Some(matcher) = self.routes.get(req.method())

@@ -33,7 +33,7 @@ pub async fn serve(addr: SocketAddr, router: Arc<Router>) -> Result<()> {
             let svc = service_fn(move |req: http::Request<Incoming>| {
                 let router = Arc::clone(&router);
                 async move {
-                    let max_bytes = router.get_max_body_bytes();
+                    let max_bytes = router.max_body_bytes_for_path(req.uri().path());
                     let (parts, body) = req.into_parts();
                     let limited = Limited::new(body, max_bytes);
                     let resp = match limited.collect().await {

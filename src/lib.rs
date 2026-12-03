@@ -82,6 +82,69 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn router_uses_longest_path_body_limit_override() {
+        let default_limit = crate::request::DEFAULT_MAX_BODY_BYTES;
+        let broad_limit = default_limit + 2 * 1024 * 1024;
+        let specific_limit = default_limit + 1024 * 1024;
+        let router = Router::new()
+            .max_body_bytes_for("/api", broad_limit)
+            .max_body_bytes_for("/api/ai/uploads", specific_limit)
+            .post("/api/ai/uploads", |req| async move {
+                Json(serde_json::json!({"size":req.body().len()}))
+            })
+            .and_then(|router| {
+                router.post("/api/other", |req| async move {
+                    Json(serde_json::json!({"size":req.body().len()}))
+                })
+            })
+            .and_then(|router| {
+                router.post("/other", |req| async move {
+                    Json(serde_json::json!({"size":req.body().len()}))
+                })
+            })
+            .unwrap_or_default();
+        assert_eq!(router.get_max_body_bytes(), default_limit);
+        assert_eq!(
+            router.max_body_bytes_for_path("/api/ai/uploads"),
+            specific_limit
+        );
+        assert_eq!(router.max_body_bytes_for_path("/api/other"), broad_limit);
+
+        let app = TestApp::new(router);
+        let above_default = Bytes::from(vec![b'x'; default_limit + 1]);
+        let accepted = app
+            .request(
+                http::Method::POST,
+                "/api/ai/uploads",
+                &[],
+                above_default.clone(),
+            )
+            .await;
+        assert_eq!(accepted.status(), StatusCode::OK);
+
+        let above_specific = Bytes::from(vec![b'x'; specific_limit + 1]);
+        let rejected_by_specific = app
+            .request(
+                http::Method::POST,
+                "/api/ai/uploads",
+                &[],
+                above_specific.clone(),
+            )
+            .await;
+        assert_eq!(rejected_by_specific.status(), StatusCode::PAYLOAD_TOO_LARGE);
+
+        let accepted_by_broad = app
+            .request(http::Method::POST, "/api/other", &[], above_specific)
+            .await;
+        assert_eq!(accepted_by_broad.status(), StatusCode::OK);
+
+        let rejected_by_default = app
+            .request(http::Method::POST, "/other", &[], above_default)
+            .await;
+        assert_eq!(rejected_by_default.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    }
+
+    #[tokio::test]
     async fn sessions_and_password_sentinel() {
         let db = SqliteDatabase::in_memory()
             .ok()
