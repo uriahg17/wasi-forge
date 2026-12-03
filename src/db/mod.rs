@@ -207,16 +207,71 @@ pub struct Migration {
     pub mysql_sql: Option<&'static str>,
 }
 
+/// The application state of a registered migration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MigrationStatus {
+    /// Monotonic migration version identifier.
+    pub version: &'static str,
+    /// Human-readable migration name.
+    pub name: &'static str,
+    /// Unix timestamp when the migration was applied, or `None` if pending.
+    pub applied_at: Option<i64>,
+}
+
+async fn ensure_migration_ledger(db: &dyn Database) -> Result<()> {
+    let sql = match db.dialect() {
+        SqlDialect::Sqlite => {
+            "CREATE TABLE IF NOT EXISTS forge_migrations (
+                version TEXT PRIMARY KEY NOT NULL,
+                name TEXT NOT NULL,
+                applied_at INTEGER NOT NULL DEFAULT (unixepoch())
+            );"
+        }
+        SqlDialect::Postgres => {
+            "CREATE TABLE IF NOT EXISTS forge_migrations (
+                version TEXT PRIMARY KEY NOT NULL,
+                name TEXT NOT NULL,
+                applied_at BIGINT NOT NULL DEFAULT (EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)::BIGINT)
+            );"
+        }
+        SqlDialect::Mysql => {
+            "CREATE TABLE IF NOT EXISTS forge_migrations (
+                version VARCHAR(64) PRIMARY KEY NOT NULL,
+                name VARCHAR(255) NOT NULL,
+                applied_at BIGINT NOT NULL DEFAULT 0
+            );"
+        }
+    };
+    db.execute_batch(sql).await
+}
+
+/// Reports registered migrations as applied or pending, creating the ledger if needed.
+pub async fn migration_status(
+    db: &dyn Database,
+    migrations: &[Migration],
+) -> Result<Vec<MigrationStatus>> {
+    ensure_migration_ledger(db).await?;
+    let rows = db
+        .query("SELECT version, applied_at FROM forge_migrations", &[])
+        .await?;
+    let applied: std::collections::BTreeMap<String, i64> = rows
+        .iter()
+        .filter_map(|row| Some((row.text("version").ok()?, row.opt_i64("applied_at").ok()??)))
+        .collect();
+
+    Ok(migrations
+        .iter()
+        .map(|migration| MigrationStatus {
+            version: migration.version,
+            name: migration.name,
+            applied_at: applied.get(migration.version).copied(),
+        })
+        .collect())
+}
+
 /// Applies all unapplied [`Migration`] entries in order, recording versions in `forge_migrations`.
 pub async fn run_migrations(db: &dyn Database, migrations: &[Migration]) -> Result<usize> {
-    db.execute_batch(
-        "CREATE TABLE IF NOT EXISTS forge_migrations (
-            version TEXT PRIMARY KEY NOT NULL,
-            name TEXT NOT NULL,
-            applied_at INTEGER NOT NULL DEFAULT (unixepoch())
-        );",
-    )
-    .await?;
+    ensure_migration_ledger(db).await?;
 
     let existing = db
         .query("SELECT version FROM forge_migrations", &[])
@@ -241,8 +296,19 @@ pub async fn run_migrations(db: &dyn Database, migrations: &[Migration]) -> Resu
             })?,
         };
         db.execute_batch(sql).await?;
+        let insert_sql = match db.dialect() {
+            SqlDialect::Sqlite => {
+                "INSERT INTO forge_migrations (version, name, applied_at) VALUES (?, ?, unixepoch())"
+            }
+            SqlDialect::Postgres => {
+                "INSERT INTO forge_migrations (version, name, applied_at) VALUES (?, ?, EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)::BIGINT)"
+            }
+            SqlDialect::Mysql => {
+                "INSERT INTO forge_migrations (version, name, applied_at) VALUES (?, ?, UNIX_TIMESTAMP())"
+            }
+        };
         db.execute(
-            "INSERT INTO forge_migrations (version, name) VALUES (?, ?)",
+            insert_sql,
             &[SqlValue::from(m.version), SqlValue::from(m.name)],
         )
         .await?;
@@ -250,4 +316,242 @@ pub async fn run_migrations(db: &dyn Database, migrations: &[Migration]) -> Resu
     }
 
     Ok(count)
+}
+
+/// Destructively drops every user table, view, trigger, and virtual table.
+///
+/// This permanently deletes all database data. Objects in external object storage are untouched.
+pub async fn drop_all_tables(db: &dyn Database) -> Result<usize> {
+    match db.dialect() {
+        SqlDialect::Sqlite => drop_sqlite_objects(db).await,
+        SqlDialect::Postgres => drop_postgres_objects(db).await,
+        SqlDialect::Mysql => drop_mysql_objects(db).await,
+    }
+}
+
+async fn drop_sqlite_objects(db: &dyn Database) -> Result<usize> {
+    db.execute_batch("PRAGMA foreign_keys = OFF;").await?;
+    let dropped = async {
+        let mut count = 0usize;
+        let objects = db
+            .query(
+                "SELECT type, name, sql FROM sqlite_master
+                 WHERE type IN ('view', 'trigger', 'table')
+                   AND name NOT LIKE 'sqlite_%'",
+                &[],
+            )
+            .await?;
+
+        for object_type in ["view", "trigger"] {
+            for object in objects.iter().filter(|row| {
+                row.text("type")
+                    .is_ok_and(|value| value.eq_ignore_ascii_case(object_type))
+            }) {
+                let name = object.text("name")?;
+                db.execute_batch(&format!(
+                    "DROP {} IF EXISTS {};",
+                    object_type.to_ascii_uppercase(),
+                    quote_double_quoted_identifier(&name)
+                ))
+                .await?;
+                count = count.saturating_add(1);
+            }
+        }
+
+        for object in objects.iter().filter(|row| {
+            row.text("type")
+                .is_ok_and(|value| value.eq_ignore_ascii_case("table"))
+                && row.opt_text("sql").ok().flatten().is_some_and(|sql| {
+                    sql.trim_start()
+                        .to_ascii_uppercase()
+                        .starts_with("CREATE VIRTUAL TABLE")
+                })
+        }) {
+            let name = object.text("name")?;
+            db.execute_batch(&format!(
+                "DROP TABLE IF EXISTS {};",
+                quote_double_quoted_identifier(&name)
+            ))
+            .await?;
+            count = count.saturating_add(1);
+        }
+
+        // Dropping virtual tables also removes their shadow tables, so enumerate again.
+        let tables = db
+            .query(
+                "SELECT name FROM sqlite_master
+                 WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+                &[],
+            )
+            .await?;
+        for table in tables {
+            let name = table.text("name")?;
+            db.execute_batch(&format!(
+                "DROP TABLE IF EXISTS {};",
+                quote_double_quoted_identifier(&name)
+            ))
+            .await?;
+            count = count.saturating_add(1);
+        }
+        Ok(count)
+    }
+    .await;
+    let restore = db.execute_batch("PRAGMA foreign_keys = ON;").await;
+    match (dropped, restore) {
+        (Ok(count), Ok(())) => Ok(count),
+        (Err(error), _) => Err(error),
+        (Ok(_), Err(error)) => Err(error),
+    }
+}
+
+async fn drop_postgres_objects(db: &dyn Database) -> Result<usize> {
+    let objects = db
+        .query(
+            "SELECT table_name, table_type FROM information_schema.tables
+             WHERE table_schema = current_schema()
+               AND table_type IN ('BASE TABLE', 'VIEW')
+             ORDER BY CASE WHEN table_type = 'VIEW' THEN 0 ELSE 1 END",
+            &[],
+        )
+        .await?;
+    let mut count = 0usize;
+    for object in objects {
+        let name = object.text("table_name")?;
+        let object_type = object.text("table_type")?;
+        let kind = if object_type.eq_ignore_ascii_case("VIEW") {
+            "VIEW"
+        } else {
+            "TABLE"
+        };
+        db.execute_batch(&format!(
+            "DROP {kind} IF EXISTS {} CASCADE;",
+            quote_double_quoted_identifier(&name)
+        ))
+        .await?;
+        count = count.saturating_add(1);
+    }
+    Ok(count)
+}
+
+async fn drop_mysql_objects(db: &dyn Database) -> Result<usize> {
+    db.execute_batch("SET FOREIGN_KEY_CHECKS = 0;").await?;
+    let dropped = async {
+        let objects = db
+            .query(
+                "SELECT TABLE_NAME AS table_name, TABLE_TYPE AS table_type
+                 FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')",
+                &[],
+            )
+            .await?;
+        let mut count = 0usize;
+        for object in objects {
+            let name = object.text("table_name")?;
+            let object_type = object.text("table_type")?;
+            let kind = if object_type.eq_ignore_ascii_case("VIEW") {
+                "VIEW"
+            } else {
+                "TABLE"
+            };
+            db.execute_batch(&format!(
+                "DROP {kind} IF EXISTS {};",
+                quote_backtick_identifier(&name)
+            ))
+            .await?;
+            count = count.saturating_add(1);
+        }
+        Ok(count)
+    }
+    .await;
+    let restore = db.execute_batch("SET FOREIGN_KEY_CHECKS = 1;").await;
+    match (dropped, restore) {
+        (Ok(count), Ok(())) => Ok(count),
+        (Err(error), _) => Err(error),
+        (Ok(_), Err(error)) => Err(error),
+    }
+}
+
+fn quote_double_quoted_identifier(identifier: &str) -> String {
+    format!("\"{}\"", identifier.replace('"', "\"\""))
+}
+
+fn quote_backtick_identifier(identifier: &str) -> String {
+    format!("`{}`", identifier.replace('`', "``"))
+}
+
+#[cfg(all(test, feature = "native-sqlite"))]
+mod tests {
+    use super::{Migration, MigrationStatus, drop_all_tables, migration_status, run_migrations};
+    use crate::db::Database;
+    use crate::db::sqlite::SqliteDatabase;
+    use crate::error::Result;
+
+    const MIGRATIONS: &[Migration] = &[
+        Migration {
+            version: "0001",
+            name: "records",
+            sqlite_sql: "CREATE TABLE records (id INTEGER PRIMARY KEY, body TEXT NOT NULL);",
+            postgres_sql: None,
+            mysql_sql: None,
+        },
+        Migration {
+            version: "0002",
+            name: "search view and trigger",
+            sqlite_sql: "CREATE VIRTUAL TABLE records_fts USING fts5(body);
+                CREATE TRIGGER records_ai AFTER INSERT ON records BEGIN
+                    INSERT INTO records_fts(rowid, body) VALUES (new.id, new.body);
+                END;
+                CREATE VIEW records_view AS SELECT id, body FROM records;",
+            postgres_sql: None,
+            mysql_sql: None,
+        },
+    ];
+
+    #[tokio::test]
+    async fn migration_status_reports_applied_and_pending() -> Result<()> {
+        let db = SqliteDatabase::in_memory()?;
+        let pending = migration_status(&db, MIGRATIONS).await?;
+        assert_eq!(
+            pending,
+            vec![
+                MigrationStatus {
+                    version: "0001",
+                    name: "records",
+                    applied_at: None,
+                },
+                MigrationStatus {
+                    version: "0002",
+                    name: "search view and trigger",
+                    applied_at: None,
+                },
+            ]
+        );
+
+        assert_eq!(run_migrations(&db, &MIGRATIONS[..1]).await?, 1);
+        let status = migration_status(&db, MIGRATIONS).await?;
+        assert!(status[0].applied_at.is_some());
+        assert_eq!(status[1].applied_at, None);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn dropping_tables_removes_virtual_tables_views_and_triggers_before_reapplying()
+    -> Result<()> {
+        let db = SqliteDatabase::in_memory()?;
+        assert_eq!(run_migrations(&db, MIGRATIONS).await?, 2);
+
+        let dropped = drop_all_tables(&db).await?;
+        assert_eq!(dropped, 5);
+        assert_eq!(run_migrations(&db, MIGRATIONS).await?, 2);
+        let objects = db
+            .query(
+                "SELECT name FROM sqlite_master
+                 WHERE name IN ('records', 'records_fts', 'records_ai', 'records_view', 'forge_migrations')",
+                &[],
+            )
+            .await?;
+        assert_eq!(objects.len(), 5);
+        Ok(())
+    }
 }

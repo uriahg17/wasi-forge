@@ -19,6 +19,7 @@ pub mod request;
 pub mod response;
 pub mod router;
 pub mod runtime;
+pub mod seed;
 pub mod storage;
 pub mod testing;
 pub mod validation;
