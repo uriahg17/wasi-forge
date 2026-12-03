@@ -4,7 +4,7 @@ use bytes::Bytes;
 use http::{HeaderName, HeaderValue, StatusCode, header};
 use serde::Serialize;
 
-use crate::error::RushError;
+use crate::error::ForgeError;
 
 /// Framework HTTP response type with a buffered `Bytes` body.
 pub type Response = http::Response<Bytes>;
@@ -47,7 +47,7 @@ impl IntoResponse for &'static str {
     }
 }
 
-impl IntoResponse for RushError {
+impl IntoResponse for ForgeError {
     fn into_response(self) -> Response {
         if let Self::Internal(ref detail) = self {
             tracing::error!(error = %detail, "internal error returned to client");
@@ -87,7 +87,9 @@ impl<T: Serialize> IntoResponse for Json<T> {
                 Some("application/json; charset=utf-8"),
                 Bytes::from(bytes),
             ),
-            Err(err) => RushError::Internal(format!("json serialize error: {err}")).into_response(),
+            Err(err) => {
+                ForgeError::Internal(format!("json serialize error: {err}")).into_response()
+            }
         }
     }
 }

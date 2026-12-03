@@ -9,7 +9,7 @@ use crate::error::Result;
 use crate::request::Request;
 
 /// Default session cookie name.
-pub const DEFAULT_SESSION_COOKIE: &str = "rush_session";
+pub const DEFAULT_SESSION_COOKIE: &str = "forge_session";
 
 /// Default session lifetime in seconds (30 days).
 pub const DEFAULT_SESSION_TTL_SECS: i64 = 30 * 24 * 60 * 60;

@@ -5,7 +5,7 @@ use std::fmt;
 
 use zeroize::Zeroizing;
 
-use crate::error::{Result, RushError};
+use crate::error::{ForgeError, Result};
 
 /// Wrapper for secret strings that zeroizes memory on drop and redacts `Debug`.
 #[derive(Clone, PartialEq, Eq)]
@@ -41,16 +41,16 @@ pub trait ConfigProvider: Send + Sync {
         Ok(self.var(key)?.map(SecretString::new))
     }
 
-    /// Reads a required non-secret variable or fails with [`RushError::Internal`].
+    /// Reads a required non-secret variable or fails with [`ForgeError::Internal`].
     fn require_var(&self, key: &str) -> Result<String> {
         self.var(key)?
-            .ok_or_else(|| RushError::Internal(format!("missing required config var `{key}`")))
+            .ok_or_else(|| ForgeError::Internal(format!("missing required config var `{key}`")))
     }
 
-    /// Reads a required secret or fails with [`RushError::Internal`].
+    /// Reads a required secret or fails with [`ForgeError::Internal`].
     fn require_secret(&self, key: &str) -> Result<SecretString> {
         self.secret(key)?
-            .ok_or_else(|| RushError::Internal(format!("missing required secret `{key}`")))
+            .ok_or_else(|| ForgeError::Internal(format!("missing required secret `{key}`")))
     }
 }
 
@@ -103,7 +103,9 @@ impl ConfigProvider for EnvConfig {
         match std::env::var(key) {
             Ok(v) => Ok(Some(v)),
             Err(std::env::VarError::NotPresent) => Ok(None),
-            Err(err) => Err(RushError::Internal(format!("env var `{key}` error: {err}"))),
+            Err(err) => Err(ForgeError::Internal(format!(
+                "env var `{key}` error: {err}"
+            ))),
         }
     }
 }

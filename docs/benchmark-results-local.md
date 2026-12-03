@@ -1,9 +1,9 @@
-# Local Benchmark Results (`mailer` Milestones A–C)
+# Local Benchmark Results (`wasi-mailer` Milestones A–C)
 
 - **Date:** 2026-12-02
-- **Revisions:** `rush` `bff2b9d`, `mailer` `d4be190`
-- **Command:** `cargo run --release --example bench_local` (inside `/home/ubuntu/repos/mailer`)
-- **Environment:** Native Linux `x86_64`, `rustc 1.99.1`, release profile, in-memory SQLite (`rusqlite`), `MemoryObjectStore`, `MemoryQueue`, in-process `rush::testing::TestApp` (no TCP/network I/O).
+- **Revisions:** `wasi-forge` `bff2b9d`, `wasi-mailer` `d4be190`
+- **Command:** `cargo run --release --example bench_local` (inside `/home/ubuntu/repos/wasi-mailer`)
+- **Environment:** Native Linux `x86_64`, `rustc 1.99.1`, release profile, in-memory SQLite (`rusqlite`), `MemoryObjectStore`, `MemoryQueue`, in-process `wasi_forge::testing::TestApp` (no TCP/network I/O).
 - **Important caveat:** These are **local native x86_64 in-process timings**, NOT Cloudflare Workers Wasm/V8 isolate CPU timings or live D1/R2 network latencies. Do not extrapolate them as Cloudflare Workers CPU claims without running the live Workers benchmark in `benchmark-plan.md`.
 
 ## Measured Latencies
@@ -21,4 +21,4 @@
 
 ## Wasm Artifact Size (`wasm-release`)
 
-- `target/wasm32-unknown-unknown/wasm-release/mailer.wasm`: **3,242,023 B (3.09 MiB)** uncompressed / **870,545 B (850 KiB)** gzipped (4.8% of Cloudflare Workers' 64 MiB uncompressed limit).
+- `target/wasm32-unknown-unknown/wasm-release/wasi_mailer.wasm`: **3,242,023 B (3.09 MiB)** uncompressed / **870,545 B (850 KiB)** gzipped (4.8% of Cloudflare Workers' 64 MiB uncompressed limit).

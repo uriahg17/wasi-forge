@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use bytes::Bytes;
 
-use crate::error::{Result, RushError};
+use crate::error::{ForgeError, Result};
 
 /// Outbound RFC 5322 email envelope and raw MIME payload.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,7 +52,7 @@ impl MemoryMailTransport {
         let guard = self
             .sent
             .lock()
-            .map_err(|_| RushError::Internal("memory mail transport lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory mail transport lock poisoned".to_owned()))?;
         Ok(guard.clone())
     }
 }
@@ -65,7 +65,7 @@ impl MailTransport for MemoryMailTransport {
         let mut guard = self
             .sent
             .lock()
-            .map_err(|_| RushError::Internal("memory mail transport lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory mail transport lock poisoned".to_owned()))?;
         guard.push(email);
         Ok(SendReceipt {
             provider_message_id: format!("mem:{id}"),

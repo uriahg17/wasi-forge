@@ -3,10 +3,10 @@
 - **Status:** Accepted (Phase 1)
 
 ## Context
-Cloudflare Workers is the primary deployment target for `mailer`. Track D verified `worker` 0.9.0 against every binding in Mailflare's `wrangler.jsonc` and measured `cf-counter` at `3.48 MiB` uncompressed (`925 KiB` gzipped) against Cloudflare's `64 MiB` uncompressed Worker limit.
+Cloudflare Workers is the primary deployment target for `wasi-mailer`. Track D verified `worker` 0.9.0 against every binding in Mailflare's `wrangler.jsonc` and measured `cf-counter` at `3.48 MiB` uncompressed (`925 KiB` gzipped) against Cloudflare's `64 MiB` uncompressed Worker limit.
 
 ## Decision
-1. **Use `worker` 0.9.0 (`http`, `d1`, `queue`) directly in `rush`'s `workers` adapter:**
+1. **Use `worker` 0.9.0 (`http`, `d1`, `queue`) directly in `wasi-forge`'s `workers` adapter:**
    - Exports `#[event(fetch)]` (Milestone A), `#[event(email)]` and `#[event(queue)]` (Milestone C), and `#[event(scheduled)]` + `#[durable_object(websocket)]` (Milestone D).
    - Zero JavaScript shims are needed for Milestones A–C (`D1`, `R2`, `Queues`, `Cron`, `Email Routing`, `send_email`, `DurableObject` hibernating WebSockets, `RateLimiter`, `AI`, `Service`, `Assets`, `Hyperdrive` are all natively supported in `worker` 0.9.0).
    - Only the optional `IMAGES` binding (post-first-slice avatars/media) requires a thin `wasm-bindgen` / `js_sys::Reflect` shim if used.

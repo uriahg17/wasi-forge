@@ -7,7 +7,7 @@ use rusqlite::types::{ToSqlOutput, ValueRef};
 use rusqlite::{Connection, ToSql};
 
 use crate::db::{Database, Row, SqlDialect, SqlValue};
-use crate::error::{Result, RushError};
+use crate::error::{ForgeError, Result};
 
 /// Native SQLite [`Database`] implementation (thread-safe via `Mutex<Connection>`).
 pub struct SqliteDatabase {
@@ -18,7 +18,7 @@ impl SqliteDatabase {
     /// Opens an in-memory SQLite database with foreign keys enabled.
     pub fn in_memory() -> Result<Self> {
         let conn = Connection::open_in_memory()
-            .map_err(|e| RushError::Internal(format!("sqlite open_in_memory failed: {e}")))?;
+            .map_err(|e| ForgeError::Internal(format!("sqlite open_in_memory failed: {e}")))?;
         configure_connection(&conn)?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -28,7 +28,7 @@ impl SqliteDatabase {
     /// Opens or creates a file-backed SQLite database with WAL and foreign keys enabled.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let conn = Connection::open(path.as_ref())
-            .map_err(|e| RushError::Internal(format!("sqlite open failed: {e}")))?;
+            .map_err(|e| ForgeError::Internal(format!("sqlite open failed: {e}")))?;
         configure_connection(&conn)?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -38,7 +38,7 @@ impl SqliteDatabase {
 
 fn configure_connection(conn: &Connection) -> Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")
-        .map_err(|e| RushError::Internal(format!("sqlite pragma failed: {e}")))
+        .map_err(|e| ForgeError::Internal(format!("sqlite pragma failed: {e}")))
 }
 
 struct SqlParam<'a>(&'a SqlValue);
@@ -65,10 +65,10 @@ impl Database for SqliteDatabase {
         let conn = self
             .conn
             .lock()
-            .map_err(|_| RushError::Internal("sqlite mutex poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("sqlite mutex poisoned".to_owned()))?;
         let mut stmt = conn
             .prepare(sql)
-            .map_err(|e| RushError::Internal(format!("sqlite prepare failed: {e}")))?;
+            .map_err(|e| ForgeError::Internal(format!("sqlite prepare failed: {e}")))?;
         let col_names: Vec<String> = stmt
             .column_names()
             .into_iter()
@@ -80,16 +80,16 @@ impl Database for SqliteDatabase {
         let mut rows_out = Vec::new();
         let mut rows = stmt
             .query(refs.as_slice())
-            .map_err(|e| RushError::Internal(format!("sqlite query failed: {e}")))?;
+            .map_err(|e| ForgeError::Internal(format!("sqlite query failed: {e}")))?;
         while let Some(r) = rows
             .next()
-            .map_err(|e| RushError::Internal(format!("sqlite row step failed: {e}")))?
+            .map_err(|e| ForgeError::Internal(format!("sqlite row step failed: {e}")))?
         {
             let mut row = Row::new();
             for (idx, col) in col_names.iter().enumerate() {
                 let val = match r
                     .get_ref(idx)
-                    .map_err(|e| RushError::Internal(format!("sqlite col `{col}` error: {e}")))?
+                    .map_err(|e| ForgeError::Internal(format!("sqlite col `{col}` error: {e}")))?
                 {
                     ValueRef::Null => SqlValue::Null,
                     ValueRef::Integer(n) => SqlValue::Integer(n),
@@ -108,12 +108,12 @@ impl Database for SqliteDatabase {
         let conn = self
             .conn
             .lock()
-            .map_err(|_| RushError::Internal("sqlite mutex poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("sqlite mutex poisoned".to_owned()))?;
         let bound: Vec<SqlParam<'_>> = params.iter().map(SqlParam).collect();
         let refs: Vec<&dyn ToSql> = bound.iter().map(|p| p as &dyn ToSql).collect();
         let changed = conn
             .execute(sql, refs.as_slice())
-            .map_err(|e| RushError::Internal(format!("sqlite execute failed: {e}")))?;
+            .map_err(|e| ForgeError::Internal(format!("sqlite execute failed: {e}")))?;
         Ok(changed as u64)
     }
 
@@ -121,8 +121,8 @@ impl Database for SqliteDatabase {
         let conn = self
             .conn
             .lock()
-            .map_err(|_| RushError::Internal("sqlite mutex poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("sqlite mutex poisoned".to_owned()))?;
         conn.execute_batch(sql)
-            .map_err(|e| RushError::Internal(format!("sqlite execute_batch failed: {e}")))
+            .map_err(|e| ForgeError::Internal(format!("sqlite execute_batch failed: {e}")))
     }
 }

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use crate::error::{Result, RushError};
+use crate::error::{ForgeError, Result};
 
 /// Outcome of a rate-limit check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,7 +30,7 @@ pub trait RateLimiter: Send + Sync {
     ) -> Result<RateLimitDecision>;
 }
 
-/// Enforces a rate limit, returning [`RushError::TooManyRequests`] when exceeded.
+/// Enforces a rate limit, returning [`ForgeError::TooManyRequests`] when exceeded.
 pub async fn enforce_rate_limit(
     limiter: &dyn RateLimiter,
     key: &str,
@@ -40,7 +40,7 @@ pub async fn enforce_rate_limit(
 ) -> Result<RateLimitDecision> {
     let decision = limiter.check(key, limit, window_secs, now_unix).await?;
     if !decision.allowed {
-        return Err(RushError::TooManyRequests {
+        return Err(ForgeError::TooManyRequests {
             retry_after_secs: decision.reset_after_secs.max(1),
         });
     }
@@ -81,7 +81,7 @@ impl RateLimiter for MemoryRateLimiter {
         let mut guard = self
             .windows
             .lock()
-            .map_err(|_| RushError::Internal("rate limiter lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("rate limiter lock poisoned".to_owned()))?;
 
         let entry = guard.entry(key.to_owned()).or_insert(WindowState {
             window_start: now_unix,

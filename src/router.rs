@@ -7,7 +7,7 @@ use std::sync::Arc;
 use http::Method;
 use routefinder::Router as RouteFinder;
 
-use crate::error::RushError;
+use crate::error::ForgeError;
 use crate::middleware::{BoxFuture, HandlerFn, Middleware, Next};
 use crate::request::{DEFAULT_MAX_BODY_BYTES, PathParams, Request};
 use crate::response::{IntoResponse, Response};
@@ -33,7 +33,7 @@ impl Router {
         let fallback: HandlerFn = Arc::new(|req: Request| {
             let path = req.path().to_owned();
             Box::pin(async move {
-                RushError::NotFound(format!("no route for `{path}`")).into_response()
+                ForgeError::NotFound(format!("no route for `{path}`")).into_response()
             })
         });
         Self {
@@ -85,7 +85,7 @@ impl Router {
             .entry(method)
             .or_default()
             .add(pattern, wrapped)
-            .map_err(|e| RushError::Internal(format!("invalid route `{pattern}`: {e}")))?;
+            .map_err(|e| ForgeError::Internal(format!("invalid route `{pattern}`: {e}")))?;
         Ok(self)
     }
 
@@ -110,7 +110,7 @@ impl Router {
             .entry(method)
             .or_default()
             .add(pattern, wrapped)
-            .map_err(|e| RushError::Internal(format!("invalid route `{pattern}`: {e}")))?;
+            .map_err(|e| ForgeError::Internal(format!("invalid route `{pattern}`: {e}")))?;
         Ok(self)
     }
 
@@ -206,7 +206,7 @@ impl Router {
     pub fn handle<'a>(&'a self, mut req: Request) -> BoxFuture<'a, Response> {
         Box::pin(async move {
             if req.body().len() > self.max_body_bytes {
-                return RushError::PayloadTooLarge {
+                return ForgeError::PayloadTooLarge {
                     max_bytes: self.max_body_bytes,
                 }
                 .into_response();

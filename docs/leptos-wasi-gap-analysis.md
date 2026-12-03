@@ -46,7 +46,7 @@
 ### `wasi-auth` (`31aef996`)
 - **Single publishable crate** `wasi-auth` (0.1.0-rc.2 in README, 0.1.0-rc.5 in `leptos_wasi` companion lock) with empty-by-default feature graph.
 - **Capabilities:** Account & session lifecycles, multi-tenant orgs, native HTTP security policy, embedded Cedar (RBAC/ABAC), optional direct SpiceDB (ReBAC), Leptos context bridge (`leptos-wasi-authz`), HMAC-sealed `TrustedContextCodec` (`base64url(payload).base64url(hmac-sha256)`), and an outbox worker (`wasi-auth-outbox-worker`) for async mail/SpiceDB writes.
-- **Key constraint for `rush` / `mailer`:** Its persistence kernel is **PostgreSQL-specific** (relational SQL commands + `FOR UPDATE SKIP LOCKED` outbox + `NOTIFY` cache invalidation) and its production topology assumes a **native trusted ingress binary** (`wasi-auth-ingress`) in front of Spin/Wasmtime. It cannot run directly on Cloudflare Workers + D1 without rewriting its storage and ingress layers.
+- **Key constraint for `wasi-forge` / `wasi-mailer`:** Its persistence kernel is **PostgreSQL-specific** (relational SQL commands + `FOR UPDATE SKIP LOCKED` outbox + `NOTIFY` cache invalidation) and its production topology assumes a **native trusted ingress binary** (`wasi-auth-ingress`) in front of Spin/Wasmtime. It cannot run directly on Cloudflare Workers + D1 without rewriting its storage and ingress layers.
 - **What to adopt as patterns:**
   1. Strict separation of authentication context (`VerifiedAuthContext` in `http::Extensions`) from raw credentials/cookies.
   2. Fail-closed status semantics: missing/invalid auth -> `401`, authenticated denial -> `403`, missing middleware boundary or broken dependency -> `503`.
@@ -55,38 +55,38 @@
 ### `wasi-http-middleware` (`61b41995`)
 - **Capabilities:** Pure policy crates (`policy-core`, `metadata`, `authn`) plus WASIp3 components (`request-id`, `security-headers`, `cors`, `authn-policy`).
 - **Key finding (`MIDDLEWARE.md:323-354`):** Composing separate guest Wasm components on WASIp3 currently regresses p99 latency by ~52-57% due to immutable WASI header reconstruction across component boundaries. `wasi-http-authn` (in-process middleware on `http::Request`) avoids that overhead.
-- **What to adopt for `rush`:** In-process, runtime-neutral HTTP middleware operating directly on `http::Request` / `http::Response` (request-id, security headers, CORS, CSRF origin check, session extraction) rather than separate Wasm component hops.
+- **What to adopt for `wasi-forge`:** In-process, runtime-neutral HTTP middleware operating directly on `http::Request` / `http::Response` (request-id, security headers, CORS, CSRF origin check, session extraction) rather than separate Wasm component hops.
 
 ---
 
 ## 3. Gap Analysis: What Mailflare Needs That `leptos_wasi` Lacks
 
-| Area | Present in `leptos_wasi`? | Needed by `mailer`? | Gap / Action |
+| Area | Present in `leptos_wasi`? | Needed by `wasi-mailer`? | Gap / Action |
 |---|---|---|---|
-| Leptos SSR, streaming, islands, `server_fn`, CSP nonce | Yes | Yes (Milestone A) | Keep as-is inside `rush`. |
+| Leptos SSR, streaming, islands, `server_fn`, CSP nonce | Yes | Yes (Milestone A) | Keep as-is inside `wasi-forge`. |
 | Non-Leptos HTTP/REST/webhook/binary routes (`/api/i/*.gif`, `/api/inbound/*`, `/jmap/*`, `/api/v1/*`, attachment downloads) | No (only `server_fn`, static callback, SSR) | Yes (Milestone A: attachment metadata/download, auth cookies; later: webhooks, JMAP, public API) | Add lightweight HTTP router/handler registration alongside Leptos routes in `HandlerCore`. |
 | In-process HTTP middleware (request-ID, security headers, CSRF origin check, session/auth extraction, cookie helpers) | No (delegated to ingress/WASIp3 components) | Yes (Milestone A) | Add thin, zero-overhead in-process middleware pipeline on `http::Request`/`http::Response`. |
-| Authentication & session abstraction (cookie + bearer, SHA-256 token hashing, password hashing) | No | Yes (Milestone A) | Add runtime-neutral `SessionStore` / auth extractor traits + cookie/CSRF helpers in `rush`. |
-| Authorization helpers (typed policy guards, fail-closed 401/403) | No (external `wasi-auth`) | Yes (Milestone A) | Add lightweight typed `Authorizer` / guard traits in `rush` (no Cedar/SpiceDB bloat required for Milestone A). |
+| Authentication & session abstraction (cookie + bearer, SHA-256 token hashing, password hashing) | No | Yes (Milestone A) | Add runtime-neutral `SessionStore` / auth extractor traits + cookie/CSRF helpers in `wasi-forge`. |
+| Authorization helpers (typed policy guards, fail-closed 401/403) | No (external `wasi-auth`) | Yes (Milestone A) | Add lightweight typed `Authorizer` / guard traits in `wasi-forge` (no Cedar/SpiceDB bloat required for Milestone A). |
 | Database / query / migration abstraction | No | Yes (Milestone A: D1 + SQLite; later: PG/MySQL) | Add runtime-neutral `Database` trait (parameterized SQL, transactions/batch, migration runner) with `workers` (D1), `wasip2` (Spin SQLite), and `serve` (rusqlite/libsql) adapters. |
 | Object storage abstraction | No | Yes (Milestone A metadata/downloads; Milestone C raw MIME) | Add `ObjectStore` trait (`get`, `get_range`, `head`, `put`, `delete`, multipart later) with R2, local FS, and later S3/B2 adapters. |
 | Configuration & secrets | No | Yes (Milestone A) | Add `Config` / `Secrets` provider trait (Workers `Env::var`/`secret`, WASI/Spin config/env, native env). |
-| Structured errors & logging | Partial (`tracing` spans on `HandlerCore`) | Yes (Milestone A) | Add unified `RushError` -> HTTP status mapping + secret-redacting structured logging. |
-| Workers non-fetch handlers (`email`, `queue`, `scheduled`, Durable Object WebSockets) | **No** (`workers.rs` is `fetch` only) | Milestone C (`email`, `queue`); Later (`scheduled`, DO WS) | Largest adapter gap. Add trait-based `QueueProducer`/`QueueConsumer`, `EmailInboundHandler`, `ScheduledHandler`, and DO WebSocket helpers in `rush`'s `workers` adapter (with minimal JS shims where `worker` 0.9 lacks bindings — see Track D). |
+| Structured errors & logging | Partial (`tracing` spans on `HandlerCore`) | Yes (Milestone A) | Add unified `ForgeError` -> HTTP status mapping + secret-redacting structured logging. |
+| Workers non-fetch handlers (`email`, `queue`, `scheduled`, Durable Object WebSockets) | **No** (`workers.rs` is `fetch` only) | Milestone C (`email`, `queue`); Later (`scheduled`, DO WS) | Largest adapter gap. Add trait-based `QueueProducer`/`QueueConsumer`, `EmailInboundHandler`, `ScheduledHandler`, and DO WebSocket helpers in `wasi-forge`'s `workers` adapter (with minimal JS shims where `worker` 0.9 lacks bindings — see Track D). |
 | Outbound HTTP client (for Resend, SES, Cloudflare API, Turnstile, webhooks) | No | Milestone B/C+ | Add runtime-neutral `HttpClient` trait (Workers `worker::Fetch`, WASI `wasi:http/outgoing-handler`, native `reqwest`). |
 | Rate limiting, Cache, Search, Events/Broadcasting | No | Later milestones | Defer to their respective milestones; document one-line deferral in `framework-scope.md`. |
-| Test harness (in-memory DB, fake object store, request/session builder) | Partial (`test_support.rs` internal only) | Yes (Milestone A) | Expose public `rush::testing` utilities for fast native integration tests without `wrangler`. |
+| Test harness (in-memory DB, fake object store, request/session builder) | Partial (`test_support.rs` internal only) | Yes (Milestone A) | Expose public `wasi_forge::testing` utilities for fast native integration tests without `wrangler`. |
 
 ---
 
-## 4. Explicit Decision: Relationship Between `rush` and `leptos-wasi-runtime`
+## 4. Explicit Decision: Relationship Between `wasi-forge` and `leptos-wasi-runtime`
 
 **Options evaluated:**
 1. **Depend on `leptos-wasi-runtime`:** Blocked by `leptos_wasi`'s `compile_error!` when no runtime feature is active (`src/lib.rs:8-18`), private `HandlerCore` (`pub(super)`), and inability to add non-Leptos routes, in-process middleware, or non-fetch Workers entrypoints cleanly without wrapping/forking.
 2. **Vendor part of `leptos_wasi`:** Creates two diverging copies of WASI P2/P3 executors, request policy, static path normalization, and server-fn dispatch maintained by the same author.
-3. **Use `leptos_wasi` as a design reference (Selected):** Implement an independent router, middleware, request policy, rendering, and runtime adapters in `rush`; do not copy `HandlerCore` or other code. Match the reference's safety bar (`forbid(unsafe_code)`, `deny(missing_docs, unwrap_used, panic)`) where appropriate.
+3. **Use `leptos_wasi` as a design reference (Selected):** Implement an independent router, middleware, request policy, rendering, and runtime adapters in `wasi-forge`; do not copy `HandlerCore` or other code. Match the reference's safety bar (`forbid(unsafe_code)`, `deny(missing_docs, unwrap_used, panic)`) where appropriate.
 
 **What happens to existing `leptos-wasi-runtime` users:**
-- **During `rush` 0.1.x development:** `leptos-wasi-runtime` 0.5.x remains live on crates.io and receives critical bug/security fixes.
-- **Upon `rush` 0.1.0 / 0.2.0 stabilization:** Consider whether a separately implemented compatibility crate is useful; it must not claim that `leptos_wasi` code was migrated into `rush`.
+- **During `wasi-forge` 0.1.x development:** `leptos-wasi-runtime` 0.5.x remains live on crates.io and receives critical bug/security fixes.
+- **Upon `wasi-forge` 0.1.0 / 0.2.0 stabilization:** Consider whether a separately implemented compatibility crate is useful; it must not claim that `leptos_wasi` code was migrated into `wasi-forge`.
 - **Outcome:** Existing users get a zero-surprise upgrade path, while all new framework development happens in one repository without duplicated runtime plumbing.

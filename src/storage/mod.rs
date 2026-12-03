@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use bytes::Bytes;
 
-use crate::error::{Result, RushError};
+use crate::error::{ForgeError, Result};
 
 #[cfg(feature = "serve")]
 pub mod fs;
@@ -53,7 +53,9 @@ pub fn validate_key(key: &str) -> Result<&str> {
             .split('/')
             .any(|seg| seg.is_empty() || seg == "." || seg == "..")
     {
-        return Err(RushError::BadRequest(format!("invalid object key `{key}`")));
+        return Err(ForgeError::BadRequest(format!(
+            "invalid object key `{key}`"
+        )));
     }
     Ok(key)
 }
@@ -103,7 +105,7 @@ impl ObjectStore for MemoryObjectStore {
         let guard = self
             .entries
             .lock()
-            .map_err(|_| RushError::Internal("memory store lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory store lock poisoned".to_owned()))?;
         Ok(guard.get(key).cloned())
     }
 
@@ -112,7 +114,7 @@ impl ObjectStore for MemoryObjectStore {
         let guard = self
             .entries
             .lock()
-            .map_err(|_| RushError::Internal("memory store lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory store lock poisoned".to_owned()))?;
         let Some(obj) = guard.get(key) else {
             return Ok(None);
         };
@@ -133,7 +135,7 @@ impl ObjectStore for MemoryObjectStore {
         let guard = self
             .entries
             .lock()
-            .map_err(|_| RushError::Internal("memory store lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory store lock poisoned".to_owned()))?;
         Ok(guard.get(key).map(|o| o.meta.clone()))
     }
 
@@ -147,7 +149,7 @@ impl ObjectStore for MemoryObjectStore {
         let mut guard = self
             .entries
             .lock()
-            .map_err(|_| RushError::Internal("memory store lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory store lock poisoned".to_owned()))?;
         guard.insert(key.to_owned(), ObjectData { bytes: body, meta });
         Ok(())
     }
@@ -157,7 +159,7 @@ impl ObjectStore for MemoryObjectStore {
         let mut guard = self
             .entries
             .lock()
-            .map_err(|_| RushError::Internal("memory store lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory store lock poisoned".to_owned()))?;
         guard.remove(key);
         Ok(())
     }
@@ -166,7 +168,7 @@ impl ObjectStore for MemoryObjectStore {
         let guard = self
             .entries
             .lock()
-            .map_err(|_| RushError::Internal("memory store lock poisoned".to_owned()))?;
+            .map_err(|_| ForgeError::Internal("memory store lock poisoned".to_owned()))?;
         let objects: Vec<ObjectMeta> = guard
             .iter()
             .filter(|(k, _)| k.starts_with(prefix))

@@ -1,13 +1,13 @@
-# `rush` Framework Scope
+# `wasi-forge` Framework Scope
 
-`rush` is an independent, runtime-neutral, pure-Rust full-stack WebAssembly web framework. `leptos_wasi` (`546cf34cade0f483815c3442f6b48d4d2e4e9ed3`) was consulted only as a design reference; no code or `HandlerCore` was absorbed, and that project remains untouched. Every capability is earned by a concrete `mailer` milestone; nothing is added speculatively.
+`wasi-forge` is an independent, runtime-neutral, pure-Rust full-stack WebAssembly web framework. `leptos_wasi` (`546cf34cade0f483815c3442f6b48d4d2e4e9ed3`) was consulted only as a design reference; no code or `HandlerCore` was absorbed, and that project remains untouched. Every capability is earned by a concrete `wasi-mailer` milestone; nothing is added speculatively.
 
 ---
 
 ## 1. Crate & Adapter Boundary
 
-- **`rush` (core crate, MIT):** Zero Mailflare-derived code. Pure-Rust HTTP/Leptos SSR core, middleware, extractors, auth/session/authz traits, `Database` / `ObjectStore` / `MailTransport` / `ConfigProvider` traits, pagination, validation, error envelope, and `TestApp`.
-- **Feature-gated runtime adapters (inside `rush` or thin workspace crates):**
+- **`wasi-forge` (core crate, MIT):** Zero Mailflare-derived code. Pure-Rust HTTP/Leptos SSR core, middleware, extractors, auth/session/authz traits, `Database` / `ObjectStore` / `MailTransport` / `ConfigProvider` traits, pagination, validation, error envelope, and `TestApp`.
+- **Feature-gated runtime adapters (inside `wasi-forge` or thin workspace crates):**
   - `workers` (`wasm32-unknown-unknown`): Cloudflare Workers (`worker` 0.9.0) — `fetch`, `email`, `queue`, `scheduled`, `D1Database`, `Bucket` (R2), `Queue`, `SendEmail`, `DurableObject`, `RateLimiter`.
   - `wasip2` / `wasip3` (`wasm32-wasip2` / WASI 0.3): Spin 4.2.5+ and Wasmtime 50.0.0+ HTTP + Spin SQLite / key-value compatibility lane.
   - `serve` (native host): Local dev server + local emulation of D1 (`rusqlite`), R2 (local filesystem), Queues (in-process), Mail (fake/log), and Realtime (in-process WS hub).
@@ -19,23 +19,23 @@
 | Capability | Status | Target Milestone | Design / Reason |
 |---|---|---|---|
 | **Routing** | **Milestone-scoped** | Milestone A | Implement an independent `routefinder` router and `HandlerCore`, with `leptos_wasi` used only as a design reference. Explicit Rust registration (no `inventory`). |
-| **Middleware** | **Milestone-scoped** | Milestone A | In-process async middleware chain over `http::Request<Bytes>` / `http::Response<rush::Body>` (request ID, security headers, CORS, origin/CSRF check, session loading). Avoids WASI component-hop p99 penalty. |
+| **Middleware** | **Milestone-scoped** | Milestone A | In-process async middleware chain over `http::Request<Bytes>` / `http::Response<wasi_forge::Body>` (request ID, security headers, CORS, origin/CSRF check, session loading). Avoids WASI component-hop p99 penalty. |
 | **Validation** | **Milestone-scoped** | Milestone A / B | Lightweight `Validate` trait + structured `422`/`400` field-error envelope using pure-Rust `email_address` and `url`. |
 | **Authentication** | **Milestone-scoped** | Milestone A | `Authenticator` trait, `bcrypt` password verification (compatible with Mailflare `$2a$`/`$2b$` + `!passkey-only` sentinel rejection), `sha2` + `subtle` constant-time token hashing. |
 | **Sessions** | **Milestone-scoped** | Milestone A | `SessionStore` trait backed by `Database` (`sessions` table, opaque token -> SHA-256 hash, 30-day TTL, `ep_session` `HttpOnly; SameSite=Lax; Secure` cookie + Bearer support, bulk revocation on credential change). |
-| **Authorization** | **Milestone-scoped** | Milestone A | Explicit typed `Policy` / `Authorizer` trait returning `Allow` / `Deny` (fail-closed `401`/`403`). `mailer` implements mailbox permission ranks (`read_only` < `send_on_behalf` < `send_as` < `full_access`) and admin roles on top. |
+| **Authorization** | **Milestone-scoped** | Milestone A | Explicit typed `Policy` / `Authorizer` trait returning `Allow` / `Deny` (fail-closed `401`/`403`). `wasi-mailer` implements mailbox permission ranks (`read_only` < `send_on_behalf` < `send_as` < `full_access`) and admin roles on top. |
 | **Schema** | **Milestone-scoped** | Milestone A | Versioned SQL files per dialect rather than a runtime DDL DSL; keeps SQLite/PG/MySQL diffs auditable. |
 | **Migrations** | **Milestone-scoped** | Milestone A | Forward-only embedded SQL migration runner (`&[Migration { version, name, sqlite_sql, postgres_sql, mysql_sql }]`) with `d1_migrations`-compatible ledger. |
 | **Queries** | **Milestone-scoped** | Milestone A | `Database` trait (`SqlValue`, `Row`, `FromRow`, `query`, `execute`, `batch`, `dialect()`) + optional `sea-query` SQL builder for portable parameterized queries. |
-| **Pagination** | **Milestone-scoped** | Milestone A | Pure-Rust `Page<T>` and `CursorPage<T>` types in `rush` core. |
+| **Pagination** | **Milestone-scoped** | Milestone A | Pure-Rust `Page<T>` and `CursorPage<T>` types in `wasi-forge` core. |
 | **Seeding** | **Milestone-scoped** | Milestone A | Explicit async `Seeder` trait / fixture helpers for local dev and tests (no `inventory`). |
 | **Storage (Object Store)** | **Milestone-scoped** | Milestone A / C | `ObjectStore` trait (`get`, `get_range`, `head`, `put`, `delete`). Workers: R2; Native: local FS. S3/B2 SigV4 adapter added post-first-slice. |
 | **Configuration** | **Milestone-scoped** | Milestone A | `ConfigProvider` trait (`var`, `secret`), backed by Workers `Env`, WASI env/Spin variables, or native `std::env` + `.env` (native only). |
-| **Logging & Errors** | **Milestone-scoped** | Milestone A | `thiserror`-based `RushError` with explicit HTTP status mapping + structured logging facade (`tracing` / `console_log` on Workers) that redacts internal errors in production. |
-| **Test utilities** | **Milestone-scoped** | Milestone A | `rush::testing::TestApp` driving `HandlerCore` directly on native host with in-memory SQLite, in-memory `ObjectStore`, and fake `MailTransport` (zero Wrangler overhead). |
+| **Logging & Errors** | **Milestone-scoped** | Milestone A | `thiserror`-based `ForgeError` with explicit HTTP status mapping + structured logging facade (`tracing` / `console_log` on Workers) that redacts internal errors in production. |
+| **Test utilities** | **Milestone-scoped** | Milestone A | `wasi_forge::testing::TestApp` driving `HandlerCore` directly on native host with in-memory SQLite, in-memory `ObjectStore`, and fake `MailTransport` (zero Wrangler overhead). |
 | **Jobs / Queues** | **Milestone-scoped** | Milestone C | `QueueProducer` / `QueueConsumer` traits (Workers Queues via `worker` 0.9.0; in-process queue on native). **Deferred ADR:** see deferral list below. |
 | **MFA (TOTP / Passkeys)** | **Deferred** | Post-first-slice (Milestone G) | Not needed for Milestone A–C vertical slice. Pure-Rust `totp-rs` is already verified on both Wasm targets; WebAuthn/Passkeys will use a Wasm-safe COSE/CBOR verifier when scheduled. |
-| **Factories** | **Deferred / App-local** | Milestone A (in `mailer/tests`) | Plain Rust builder functions in test modules; no framework-level `fake` proc-macro dependency in `rush` core. |
+| **Factories** | **Deferred / App-local** | Milestone A (in `wasi-mailer/tests`) | Plain Rust builder functions in test modules; no framework-level `fake` proc-macro dependency in `wasi-forge` core. |
 | **Cache** | **Deferred** | Post-first-slice (Milestone E) | Needed only for spam cache / rate-limit fallback; not required by Milestone A–C. |
 | **Scheduling (Crons)** | **Deferred** | Post-first-slice (Milestone D/F) | Needed for trash/audit cleanup (`0 2 * * *`) and calendar/follow-up reminders (`*/5 * * * *`); not required by Milestone A–C. |
 | **Events** | **Deferred** | Post-first-slice | Explicit service calls + queue dispatch cover Milestone A–C cleanly without hidden event bus indirection. |

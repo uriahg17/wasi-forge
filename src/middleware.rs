@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use http::{HeaderName, HeaderValue, Method, header};
 
-use crate::error::RushError;
+use crate::error::ForgeError;
 use crate::request::Request;
 use crate::response::{IntoResponse, Response};
 
@@ -170,7 +170,7 @@ impl Middleware for OriginCsrfMiddleware {
                 match origin {
                     Some(ref o) if self.is_allowed_origin(o) => {}
                     _ => {
-                        return RushError::Forbidden("invalid request origin".to_owned())
+                        return ForgeError::Forbidden("invalid request origin".to_owned())
                             .into_response();
                     }
                 }

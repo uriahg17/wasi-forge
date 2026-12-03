@@ -36,7 +36,7 @@ impl ValidationErrors {
 
 /// Core framework error type with explicit HTTP status mapping and safe public messages.
 #[derive(Debug, thiserror::Error)]
-pub enum RushError {
+pub enum ForgeError {
     /// Client sent a malformed or invalid request (`400`).
     #[error("bad request: {0}")]
     BadRequest(String),
@@ -80,7 +80,7 @@ pub enum RushError {
     Internal(String),
 }
 
-impl RushError {
+impl ForgeError {
     /// Maps this error to its HTTP status code.
     #[must_use]
     pub const fn status_code(&self) -> StatusCode {
@@ -149,4 +149,4 @@ impl RushError {
 }
 
 /// Convenience result alias for framework operations.
-pub type Result<T> = std::result::Result<T, RushError>;
+pub type Result<T> = std::result::Result<T, ForgeError>;

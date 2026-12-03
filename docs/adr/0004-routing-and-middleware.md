@@ -9,7 +9,7 @@ Mailflare serves both SSR HTML pages and 205 JSON/REST/JMAP API endpoints, plus 
 1. **Unified explicit router in `HandlerCore`:** Implement an independent `routefinder`-based dispatcher, informed by the `leptos_wasi` design reference, to register:
    - Custom HTTP API routes (method + path pattern -> typed async handler with `Json<T>`, `Query<T>`, `Path<T>`, `CookieJar`, `Auth<U>` extractors and `IntoResponse`).
    - Leptos `server_fn` endpoints.
-   - Leptos SSR routes (with static assets served by the platform in Workers/Spin and by `rush` in native dev).
+   - Leptos SSR routes (with static assets served by the platform in Workers/Spin and by `wasi-forge` in native dev).
    - All routes registered explicitly in Rust (zero `inventory` / linker-section magic).
 2. **In-process async middleware pipeline:** Implement a lightweight `Middleware` trait (`async fn handle(&self, req: Request<Bytes>, next: Next<'_>) -> Response<Body>`) running inside the same Wasm instance. Built-in first-slice middleware:
    - Request ID propagation (`x-request-id`).
